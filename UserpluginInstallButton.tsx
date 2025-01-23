@@ -1,11 +1,17 @@
-import { Alerts, Button, ChannelStore, Toasts } from "@webpack/common";
-import { Message } from "discord-types/general";
-import { CLONE_LINK_REGEX, clonePlugin, Native, plugins } from ".";
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2024 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
-const WHITELISTED_SHARE_CHANNELS = ["1256395889354997771", "1032200195582197831", "1301947896601509900"];
+import { Alerts, Button, ChannelStore } from "@webpack/common";
+
+import { CLONE_LINK_REGEX, Native, plugins } from ".";
+
+const WHITELISTED_SHARE_CHANNELS = ["1256395889354997771", "1032200195582197831", "1301947896601509900", "1322935137591365683"];
 
 export default function UserpluginInstallButton({ props }: any) {
-    const message: Message = props.message;
+    const { message } = props;
     if (!WHITELISTED_SHARE_CHANNELS.includes(ChannelStore.getChannel(message.channel_id).parent_id) && !WHITELISTED_SHARE_CHANNELS.includes(message.channel_id))
         return;
     const gitLink = (props.message.content as string).match(CLONE_LINK_REGEX);
@@ -16,7 +22,19 @@ export default function UserpluginInstallButton({ props }: any) {
             <Button style={{
                 marginTop: "5px"
             }}
-                onClick={() => clonePlugin(gitLink)}>
+                onClick={async () => {
+                    try {
+                        await Native.initPluginInstall(gitLink[0], gitLink[1], gitLink[2], gitLink[3]);
+
+                    }
+                    catch (e) {
+                        if (e.toString().includes("silentStop")) return;
+                        Alerts.show({
+                            title: "Install error",
+                            body: e.toString()
+                        });
+                    }
+                }}>
                 {installed ? "Reinstall" : "Install"} plugin
             </Button>
             {
@@ -26,33 +44,7 @@ export default function UserpluginInstallButton({ props }: any) {
                 }}
                     color={Button.Colors.RED}
                     onClick={() => {
-                        Alerts.show({
-                            title: "Uninstall plugin",
-                            body: `Are you sure that you want to uninstall ${gitLink[1]}?`,
-                            cancelText: "Cancel",
-                            confirmColor: Button.Colors.RED,
-                            confirmText: "Uninstall",
-                            async onConfirm() {
-                                Toasts.show({
-                                    id: Toasts.genId(),
-                                    message: `Uninstalling ${gitLink[1]}...`,
-                                    type: Toasts.Type.MESSAGE
-                                });
-                                try {
-                                    await Native.deleteFolder(`${VesktopNative.fileManager.getVencordDir().replace("\\", "/")}/../src/userplugins/${gitLink[1]}`);
-                                    await Native.build(VesktopNative.fileManager.getVencordDir().replace("\\", "/"));
-                                    window.location.reload();
-                                }
-                                catch {
-                                    Toasts.pop();
-                                    return Toasts.show({
-                                        message: "Something bad has happened while deleting the plugin.",
-                                        id: Toasts.genId(),
-                                        type: Toasts.Type.FAILURE
-                                    });
-                                }
-                            },
-                        });
+
                     }}>
                     Uninstall plugin
                 </Button>
