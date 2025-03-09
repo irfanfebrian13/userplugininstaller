@@ -16,7 +16,7 @@ export default function UserpluginInstallButton({ props }: any) {
         return;
     const gitLink = (props.message.content as string).match(CLONE_LINK_REGEX);
     if (!gitLink) return;
-    const installed = plugins.includes(gitLink[1]);
+    const installed = plugins.includes(gitLink[3]);
     return <>
         <div style={{ display: "flex" }}>
             <Button style={{
@@ -46,7 +46,7 @@ export default function UserpluginInstallButton({ props }: any) {
                         });
                     }
                 }}>
-                {installed ? "Reinstall" : "Install"} plugin
+                {installed ? "Update" : "Install"} plugin
             </Button>
             {
                 installed && <Button style={{
@@ -54,7 +54,18 @@ export default function UserpluginInstallButton({ props }: any) {
                     marginLeft: "10px"
                 }}
                     color={Button.Colors.RED}
-                    onClick={() => {
+                    onClick={async () => {
+                        try {
+                            await Native.rmPlugin(gitLink[3]);
+                            window.location.reload();
+                        }
+                        catch (e: any) {
+                            if (e.toString().includes("silentStop")) return;
+                            Alerts.show({
+                                title: "Uninstall error",
+                                body: e.toString()
+                            });
+                        }
 
                     }}>
                     Uninstall plugin

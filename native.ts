@@ -7,7 +7,7 @@
 import { exec, spawn } from "child_process";
 import { BrowserView, BrowserWindow, dialog, shell } from "electron";
 import { existsSync, readdirSync, readFileSync } from "fs";
-import { rm } from "fs/promises";
+import { readdir, rm } from "fs/promises";
 import { join } from "path";
 
 // @ts-ignore fuck off
@@ -15,6 +15,29 @@ import pluginValidateContent from "./pluginValidate.txt"; // i would use HTML bu
 
 const PLUGIN_META_REGEX = /export default definePlugin\((?:\s|\/(?:\/|\*).*)*{\s*(?:\s|\/(?:\/|\*).*)*name:\s*(?:"|'|`)(.*)(?:"|'|`)(?:\s|\/(?:\/|\*).*)*,(?:\s|\/(?:\/|\*).*)*(?:\s|\/(?:\/|\*).*)*description:\s*(?:"|'|`)(.*)(?:"|'|`)(?:\s|\/(?:\/|\*).*)*/;
 const CLONE_LINK_REGEX = /https:\/\/((?:git(?:hub|lab)\.com|git\.(?:[a-zA-Z0-9]|\.)+|codeberg\.org))\/(?!user-attachments)((?:[a-zA-Z0-9]|-)+)\/((?:[a-zA-Z0-9]|-)+)(?:\.git)?(?:\/)?/;
+
+export async function rmPlugin(_, name: string): Promise<string> {
+    // eslint-disable-next-line
+    return new Promise(async (resolve, reject) => {
+        const pluginPath = join(__dirname, "..", "src", "userplugins", name);
+        if (!existsSync(pluginPath)) {
+            throw new Error("Plugin does not exist");
+        }
+        const deleteReqDialog = await dialog.showMessageBox({
+            title: "Uninstall plugin",
+            message: `Uninstall ${name}`,
+            type: "error",
+            detail: `The uninstall of the userplugin ${name} has been requested. Would you like to do so?\n\nIf you did not initiate this, press No.`,
+            buttons: ["No", "Yes"]
+        });
+
+        if (deleteReqDialog.response !== 1) return reject("User rejected");
+        await rm(pluginPath, { recursive: true });
+
+        await build();
+        resolve("Done");
+    });
+}
 
 export async function initPluginInstall(_, link: string, source: string, owner: string, repo: string): Promise<string> {
     // eslint-disable-next-line
@@ -173,3 +196,8 @@ function generateReviewPluginContent(meta: {
     const buf = Buffer.from(template).toString("base64");
     return `data:text/html;base64,${buf}`;
 }
+
+export async function getUserplugins() {
+    return await readdir(join(__dirname, "..", "src", "userplugins"));
+}
+
