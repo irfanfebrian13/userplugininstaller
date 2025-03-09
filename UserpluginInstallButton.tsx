@@ -24,10 +24,21 @@ export default function UserpluginInstallButton({ props }: any) {
             }}
                 onClick={async () => {
                     try {
-                        await Native.initPluginInstall(gitLink[0], gitLink[1], gitLink[2], gitLink[3]);
-
+                        const pluginToEnable = await Native.initPluginInstall(gitLink[0], gitLink[1], gitLink[2], gitLink[3]);
+                        Alerts.show({
+                            title: "Done!",
+                            body: `${pluginToEnable} has been successfully installed. What now?`,
+                            confirmText: "Enable & refresh",
+                            cancelText: "Refresh",
+                            secondaryConfirmText: "I'll refresh later",
+                            onConfirm() {
+                                !Vencord.Plugins.plugins[pluginToEnable] ? Vencord.Settings.plugins[pluginToEnable] = { enabled: true } : Vencord.Settings.plugins[pluginToEnable].enabled = true;
+                                window.location.reload();
+                            },
+                            onCancel: window.location.reload
+                        });
                     }
-                    catch (e) {
+                    catch (e: any) {
                         if (e.toString().includes("silentStop")) return;
                         Alerts.show({
                             title: "Install error",
