@@ -120,7 +120,7 @@ export async function initPluginInstall(_, link: string, source: string, owner: 
 async function build(): Promise<any> {
     return new Promise((resolve, reject) => {
         const proc = exec("pnpm build", {
-            cwd: __dirname
+            cwd: join(__dirname, "..")
         });
         proc.once("close", async () => {
             if (proc.exitCode !== 0) {
