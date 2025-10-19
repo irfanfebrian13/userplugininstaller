@@ -154,7 +154,7 @@ async function getPluginMeta(path: string): Promise<{
         resolve({
             name: rawMeta![1],
             description: rawMeta![2],
-            usesPreSend: file.includes("PreSendListener"),
+            usesPreSend: file.includes("PreSendListener") || file.includes("onBeforeMessage"),
             usesNative: files.includes("native.ts") || files.includes("native.js")
         });
     });
