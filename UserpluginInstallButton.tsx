@@ -6,8 +6,9 @@
 
 import { Alerts, Button, ChannelStore } from "@webpack/common";
 
-import { CLONE_LINK_REGEX, Native, plugins } from ".";
+import { Native, plugins } from ".";
 
+const CLONE_LINK_REGEX = /https:\/\/(?:((?:git(?:hub|lab)\.com|git\.(?:[a-zA-Z0-9]|\.)+|codeberg\.org))\/(?!user-attachments)((?:[a-zA-Z0-9]|-)+)\/((?:[a-zA-Z0-9]|-)+)(?:\.git)?|(plugins\.(nin0)\.dev)\/((?:[a-zA-Z0-9]|-)+))(?:\/)?/;
 const WHITELISTED_SHARE_CHANNELS = ["1256395889354997771", "1032200195582197831", "1301947896601509900", "1322935137591365683"];
 
 export default function UserpluginInstallButton({ props }: any) {
@@ -24,7 +25,8 @@ export default function UserpluginInstallButton({ props }: any) {
             }}
                 onClick={async () => {
                     try {
-                        const pluginToEnable = await Native.initPluginInstall(gitLink[0], gitLink[1], gitLink[2], gitLink[3]);
+                        const idpl = gitLink.includes("plugins.nin0.dev") ? 1 : 0;
+                        const pluginToEnable = await Native.initPluginInstall(gitLink[0], gitLink[[1, 4][idpl]], gitLink[[2, 5][idpl]], gitLink[[3, 6][idpl]]);
                         Alerts.show({
                             title: "Done!",
                             body: `${pluginToEnable} has been successfully installed. What now?`,

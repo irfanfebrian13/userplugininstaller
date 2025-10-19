@@ -12,8 +12,6 @@ import definePlugin, { PluginNative } from "@utils/types";
 import UserpluginInstallButton from "./UserpluginInstallButton";
 
 export let plugins: any[] = [];
-export const CLONE_LINK_REGEX = /https:\/\/((?:git(?:hub|lab)\.com|git\.(?:[a-zA-Z0-9]|\.)+|codeberg\.org))\/(?!user-attachments)((?:[a-zA-Z0-9]|-)+)\/((?:[a-zA-Z0-9]|-)+)(?:\.git)?(?:\/)?/;
-
 // @ts-ignore
 export const Native = VencordNative.pluginHelpers.UserpluginInstaller as PluginNative<typeof import("./native")>;
 
@@ -22,7 +20,6 @@ export default definePlugin({
     description: "Install userplugins with a simple button click",
     async start() {
         plugins = await Native.getUserplugins();
-        console.log(plugins);
     },
     authors: [Devs.nin0dev],
     renderMessageAccessory: props => {
