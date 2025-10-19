@@ -4,13 +4,13 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import "./style.css";
+import "./misc/style.css";
 
 import { definePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType, PluginNative } from "@utils/types";
 
-import UserpluginInstallButton from "./UserpluginInstallButton";
+import UserpluginInstallButton from "./components/UserpluginInstallButton";
 
 export let plugins: any[] = [];
 // @ts-ignore
