@@ -132,11 +132,12 @@ async function build(): Promise<any> {
     });
 }
 
-async function getPluginMeta(path: string): Promise<{
+async function getPluginMeta(path: string, extra: object = {}): Promise<{
     name: string;
     description: string;
     usesPreSend: boolean;
     usesNative: boolean;
+    directory?: string;
 }> {
     return new Promise((resolve, reject) => {
         const files = readdirSync(path);
@@ -155,7 +156,8 @@ async function getPluginMeta(path: string): Promise<{
             name: rawMeta![1],
             description: rawMeta![2],
             usesPreSend: file.includes("PreSendListener") || file.includes("onBeforeMessage"),
-            usesNative: files.includes("native.ts") || files.includes("native.js")
+            usesNative: files.includes("native.ts") || files.includes("native.js"),
+            ...extra
         });
     });
 }
@@ -199,6 +201,21 @@ function generateReviewPluginContent(meta: {
 }
 
 export async function getUserplugins() {
-    return await readdir(join(__dirname, "..", "src", "userplugins"));
+    const folderContents = await readdir(join(__dirname, "..", "src", "userplugins"), {
+        withFileTypes: true
+    });
+    const plugins = await Promise.allSettled(
+        folderContents
+            .filter(item => item.isDirectory())
+            .map(item => ({
+                path: join(item.parentPath, item.name),
+                directory: item.name
+            }))
+            .map(({ path, directory }) => getPluginMeta(path, { directory }))
+    );
+
+    return plugins
+        .filter(p => p.status === "fulfilled")
+        .map(p => p.value);
 }
 

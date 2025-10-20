@@ -14,7 +14,6 @@ import definePlugin, { OptionType, PluginNative } from "@utils/types";
 import { UserPluginsTab } from "./components/SettingsTab";
 import UserpluginInstallButton from "./components/UserpluginInstallButton";
 
-export let plugins: any[] = [];
 // @ts-ignore
 export const Native = VencordNative.pluginHelpers.UserpluginInstaller as PluginNative<typeof import("./native")>;
 
@@ -36,8 +35,6 @@ export default definePlugin({
     name: "UserpluginInstaller",
     description: "Install userplugins with a simple button click",
     async start() {
-        plugins = await Native.getUserplugins();
-
         (Vencord.Plugins.plugins.Settings as any).customSections.unshift(section);
     },
     stop() {
