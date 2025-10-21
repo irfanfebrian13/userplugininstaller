@@ -113,7 +113,10 @@ export function initPluginInstall(_, link: string, source: string, owner: string
                     catch (e) {
                         reject((e as Error).toString());
                     }
-                    resolve(meta.name);
+                    resolve(JSON.stringify({
+                        name: meta.name,
+                        native: meta.usesNative
+                    }));
                     break;
                 }
             }

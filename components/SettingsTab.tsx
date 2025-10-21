@@ -59,8 +59,8 @@ function UserPluginsTab() {
                         const gitLink = url.match(CLONE_LINK_REGEX)!;
                         const idpl = gitLink.includes("plugins.nin0.dev") ? 1 : 0;
                         try {
-                            const pluginToEnable = await Native.initPluginInstall(gitLink[0], gitLink[[1, 4][idpl]], gitLink[[2, 5][idpl]], gitLink[[3, 6][idpl]]);
-                            showInstallFinishedAlert(pluginToEnable);
+                            const { name, native } = JSON.parse(await Native.initPluginInstall(gitLink[0], gitLink[[1, 4][idpl]], gitLink[[2, 5][idpl]], gitLink[[3, 6][idpl]]));
+                            showInstallFinishedAlert(name, native);
                         }
                         catch (e: any) {
                             if (e.toString().includes("silentStop")) return;
