@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { Alerts, Button, ChannelStore, useEffect, useState } from "@webpack/common";
+import { Button } from "@components/Button";
+import { Alerts, ChannelStore, useEffect, useState } from "@webpack/common";
 
 import { Native, settings } from "..";
 import { CLONE_LINK_REGEX, showInstallFinishedAlert, WHITELISTED_SHARE_CHANNELS } from "../misc/constants";
@@ -26,6 +27,7 @@ export default function UserpluginInstallButton({ props }: any) {
             <Button style={{
                 marginTop: "5px"
             }}
+                disabled={installed}
                 onClick={async () => {
                     try {
                         const { name, native } = JSON.parse(await Native.initPluginInstall(gitLink[0], gitLink[[1, 4][idpl]], gitLink[[2, 5][idpl]], gitLink[[3, 6][idpl]]));
@@ -39,31 +41,8 @@ export default function UserpluginInstallButton({ props }: any) {
                         });
                     }
                 }}>
-                {installed ? "Update" : "Install"} plugin
+                Install{installed ? "ed" : ""} plugin
             </Button>
-            {
-                installed && <Button style={{
-                    marginTop: "5px",
-                    marginLeft: "10px"
-                }}
-                    color={Button.Colors.RED}
-                    onClick={async () => {
-                        try {
-                            await Native.rmPlugin(gitLink[[3, 6][idpl]]);
-                            window.location.reload();
-                        }
-                        catch (e: any) {
-                            if (e.toString().includes("silentStop")) return;
-                            Alerts.show({
-                                title: "Uninstall error",
-                                body: e.toString()
-                            });
-                        }
-
-                    }}>
-                    Uninstall plugin
-                </Button>
-            }
         </div>
     </>;
 }
