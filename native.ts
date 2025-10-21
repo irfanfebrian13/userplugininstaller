@@ -107,7 +107,12 @@ export function initPluginInstall(_, link: string, source: string, owner: string
                 }
                 case "install": {
                     win.close();
-                    await build();
+                    try {
+                        await build();
+                    }
+                    catch (e) {
+                        reject((e as Error).toString());
+                    }
                     resolve(meta.name);
                     break;
                 }
@@ -121,10 +126,11 @@ async function build(): Promise<any> {
     return new Promise((resolve, reject) => {
         const proc = exec("pnpm build", {
             cwd: join(__dirname, ".."),
+            shell: process.env.SHELL || process.env.ComSpec || "/bin/sh"
         });
         proc.once("close", () => {
             if (proc.exitCode !== 0) {
-                reject("Failed to build");
+                reject("Failed to build Vencord, try building from console");
             }
             resolve("Success");
         });
