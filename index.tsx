@@ -34,7 +34,7 @@ export default definePlugin({
     }),
     start() {
         // @ts-ignore
-        Vencord.Plugins.plugins.Settings.customSections.push(this.section);
+        Vencord.Plugins.plugins.Settings.customSections.unshift(this.section);
     },
     stop() {
         // @ts-ignore
