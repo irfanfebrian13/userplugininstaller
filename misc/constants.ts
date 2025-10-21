@@ -18,7 +18,6 @@ export function showInstallFinishedAlert(pluginToEnable: string) {
         body: `${pluginToEnable} has been successfully installed. What now?`,
         confirmText: "Enable & refresh",
         cancelText: "Refresh",
-        secondaryConfirmText: "I'll refresh later",
         onConfirm() {
             !Vencord.Plugins.plugins[pluginToEnable] ? Vencord.Settings.plugins[pluginToEnable] = { enabled: true } : Vencord.Settings.plugins[pluginToEnable].enabled = true;
             window.location.reload();
