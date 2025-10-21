@@ -7,9 +7,7 @@
 import { Alerts, Button, ChannelStore, useEffect, useState } from "@webpack/common";
 
 import { Native, settings } from "..";
-
-const CLONE_LINK_REGEX = /https:\/\/(?:((?:git(?:hub|lab)\.com|git\.(?:[a-zA-Z0-9]|\.)+|codeberg\.org))\/(?!user-attachments)((?:[a-zA-Z0-9]|-)+)\/((?:[a-zA-Z0-9]|-)+)(?:\.git)?|(plugins\.(nin0)\.dev)\/((?:[a-zA-Z0-9]|-)+))(?:\/)?/;
-const WHITELISTED_SHARE_CHANNELS = ["1256395889354997771", "1032200195582197831", "1301947896601509900", "1322935137591365683"];
+import { CLONE_LINK_REGEX, showInstallFinishedAlert, WHITELISTED_SHARE_CHANNELS } from "../misc/constants";
 
 export default function UserpluginInstallButton({ props }: any) {
     const [plugins, setPlugins] = useState<{
@@ -31,18 +29,7 @@ export default function UserpluginInstallButton({ props }: any) {
                 onClick={async () => {
                     try {
                         const pluginToEnable = await Native.initPluginInstall(gitLink[0], gitLink[[1, 4][idpl]], gitLink[[2, 5][idpl]], gitLink[[3, 6][idpl]]);
-                        Alerts.show({
-                            title: "Done!",
-                            body: `${pluginToEnable} has been successfully installed. What now?`,
-                            confirmText: "Enable & refresh",
-                            cancelText: "Refresh",
-                            secondaryConfirmText: "I'll refresh later",
-                            onConfirm() {
-                                !Vencord.Plugins.plugins[pluginToEnable] ? Vencord.Settings.plugins[pluginToEnable] = { enabled: true } : Vencord.Settings.plugins[pluginToEnable].enabled = true;
-                                window.location.reload();
-                            },
-                            onCancel: window.location.reload
-                        });
+                        showInstallFinishedAlert(pluginToEnable);
                     }
                     catch (e: any) {
                         if (e.toString().includes("silentStop")) return;

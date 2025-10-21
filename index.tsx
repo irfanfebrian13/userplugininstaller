@@ -7,11 +7,10 @@
 import "./misc/style.css";
 
 import { definePluginSettings } from "@api/Settings";
-import { wrapTab } from "@components/settings";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType, PluginNative } from "@utils/types";
 
-import { UserPluginsTab } from "./components/SettingsTab";
+import SettingsTab from "./components/SettingsTab";
 import UserpluginInstallButton from "./components/UserpluginInstallButton";
 
 // @ts-ignore
@@ -24,21 +23,22 @@ export const settings = definePluginSettings({
     }
 });
 
-const section: any = () => ({
-    section: "VCUserplugins",
-    label: "UserPlugins",
-    element: wrapTab(UserPluginsTab, "UserPlugins"),
-    className: "vc-userplugins",
-});
-
 export default definePlugin({
     name: "UserpluginInstaller",
     description: "Install userplugins with a simple button click",
-    async start() {
-        (Vencord.Plugins.plugins.Settings as any).customSections.unshift(section);
+    section: () => ({
+        section: "VCUserplugins",
+        label: "UserPlugins",
+        element: SettingsTab,
+        className: "vc-userplugins",
+    }),
+    start() {
+        // @ts-ignore
+        Vencord.Plugins.plugins.Settings.customSections.push(this.section);
     },
     stop() {
-        ((Vencord.Plugins.plugins.Settings as any).customSections as any[]).splice(((Vencord.Plugins.plugins.Settings as any).customSections as any[]).indexOf(section), 1);
+        // @ts-ignore
+        Vencord.Plugins.plugins.Settings.customSections.splice(Vencord.Plugins.plugins.Settings.customSections.indexOf(this.section), 1);
     },
     settings,
     authors: [Devs.nin0dev],
