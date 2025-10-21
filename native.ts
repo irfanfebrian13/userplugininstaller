@@ -5,7 +5,7 @@
  */
 
 import { exec, spawn } from "child_process";
-import { BrowserView, BrowserWindow, dialog, shell } from "electron";
+import { BrowserWindow, dialog, shell, WebContentsView } from "electron";
 import { existsSync, readdirSync, readFileSync } from "fs";
 import { readdir, rm } from "fs/promises";
 import { join } from "path";
@@ -40,7 +40,7 @@ export async function rmPlugin(_, name: string): Promise<string> {
     });
 }
 
-export async function initPluginInstall(_, link: string, source: string, owner: string, repo: string): Promise<string> {
+export function initPluginInstall(_, link: string, source: string, owner: string, repo: string): Promise<string> {
     // eslint-disable-next-line
     return new Promise(async (resolve, reject) => {
         const verifiedRegex = link.match(CLONE_LINK_REGEX)!;
@@ -88,15 +88,13 @@ export async function initPluginInstall(_, link: string, source: string, owner: 
             show: false,
             autoHideMenuBar: true
         });
-        const reView /* haha got it */ = new BrowserView({
+        const reView /* haha got it */ = new WebContentsView({
             webPreferences: {
                 devTools: true,
                 nodeIntegration: true
             }
         });
-        win.setBrowserView(reView);
-        win.addBrowserView(reView);
-        win.setTopBrowserView(reView);
+        win.contentView.addChildView(reView);
         win.loadURL(generateReviewPluginContent(meta));
         win.on("page-title-updated", async e => {
             switch (win.webContents.getTitle() as "abortInstall" | "reviewCode" | "install") {
@@ -122,9 +120,17 @@ export async function initPluginInstall(_, link: string, source: string, owner: 
 async function build(): Promise<any> {
     return new Promise((resolve, reject) => {
         const proc = exec("pnpm build", {
-            cwd: join(__dirname, "..")
+            cwd: join(__dirname, ".."),
         });
-        proc.once("close", async () => {
+
+        proc.stdout?.on("data", data => {
+            console.log(data.toString());
+        });
+
+        proc.stderr?.on("data", data => {
+            console.error(data.toString());
+        });
+        proc.once("close", () => {
             if (proc.exitCode !== 0) {
                 reject("Failed to build");
             }
