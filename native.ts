@@ -122,14 +122,6 @@ async function build(): Promise<any> {
         const proc = exec("pnpm build", {
             cwd: join(__dirname, ".."),
         });
-
-        proc.stdout?.on("data", data => {
-            console.log(data.toString());
-        });
-
-        proc.stderr?.on("data", data => {
-            console.error(data.toString());
-        });
         proc.once("close", () => {
             if (proc.exitCode !== 0) {
                 reject("Failed to build");
