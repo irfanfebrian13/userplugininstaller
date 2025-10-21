@@ -41,7 +41,7 @@ export default function UserpluginInstallButton({ props }: any) {
                         });
                     }
                 }}>
-                Install{installed ? "ed" : ""} plugin
+                {installed ? "Plugin installed" : "Install plugin"}
             </Button>
         </div>
     </>;
