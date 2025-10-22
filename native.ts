@@ -173,6 +173,7 @@ async function getPluginMeta(path: string, extra: object = {}): Promise<{
     usesPreSend: boolean;
     usesNative: boolean;
     directory?: string;
+    remote: string;
 }> {
     return new Promise((resolve, reject) => {
         const files = readdirSync(path);
@@ -186,14 +187,24 @@ async function getPluginMeta(path: string, extra: object = {}): Promise<{
         if (!fileToRead) reject("Invalid plugin");
 
         const file = readFileSync(`${path}/${fileToRead}`, "utf8");
+        let remoteURL;
+        try {
+            const remoteC = readFileSync(join(path, ".git/config"), "utf8");
+            remoteURL = remoteC.match(/\[remote "origin"]\s+url = (https:\/\/(?:(?:git(?:hub|lab)\.com|git\.(?:[a-zA-Z0-9]|\.)+|codeberg\.org)\/(?!user-attachments)(?:[a-zA-Z0-9]|-)+\/(?:[a-zA-Z0-9]|-|\.)+(?:\.git)?|(plugins\.(nin0)\.dev)\/((?:[a-zA-Z0-9]|-|\.)+))(?:\/)?)\n/);
+        } catch {
+            remoteURL = null;
+        }
+
         const rawMeta = file.match(PLUGIN_META_REGEX);
         resolve({
             name: rawMeta![1],
             description: rawMeta![2],
             usesPreSend: file.includes("PreSendListener") || file.includes("onBeforeMessage"),
             usesNative: files.includes("native.ts") || files.includes("native.js"),
+            remote: remoteURL ? remoteURL[1] : "",
             ...extra
         });
+
     });
 }
 

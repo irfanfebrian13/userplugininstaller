@@ -10,6 +10,7 @@ import { showNotification } from "@api/Notifications";
 import { definePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType, PluginNative } from "@utils/types";
+import { SettingsRouter } from "@webpack/common";
 
 import SettingsTab from "./components/SettingsTab";
 import UserpluginInstallButton from "./components/UserpluginInstallButton";
@@ -45,7 +46,10 @@ export default definePlugin({
                 title: "UserPlugin updates are available!",
                 body: `${pluginsWithUpdates.length < 3 ? pluginsWithUpdates.join("and") : `${pluginsWithUpdates.slice(0, 2).join(", ")} and ${pluginsWithUpdates.length - 2} more`} ${pluginsWithUpdates.length === 1 || (pluginsWithUpdates.length - 2 === 1 && pluginsWithUpdates.length > 2) ? "is" : "are"} out-of-date`,
                 noPersist: true,
-                permanent: true
+                permanent: true,
+                onClick() {
+                    SettingsRouter.open("VCUserplugins");
+                },
             });
         }
     },
