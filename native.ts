@@ -7,7 +7,7 @@
 import { exec, spawn } from "child_process";
 import { BrowserWindow, dialog, shell, WebContentsView } from "electron";
 import { existsSync, readdirSync, readFileSync } from "fs";
-import { readdir, rm } from "fs/promises";
+import { readdir, readFile, rm } from "fs/promises";
 import { join } from "path";
 
 // @ts-ignore fuck off
@@ -37,6 +37,33 @@ export async function rmPlugin(_, name: string): Promise<string> {
 
         await build();
         resolve("Done");
+    });
+}
+
+export async function isUpdateAvailableForPlugin(_, name: string): Promise<boolean> {
+    return new Promise(resolve => {
+        const otherProc = exec("git fetch", {
+            cwd: join(__dirname, "..", name)
+        });
+        otherProc.once("close", () => {
+            const pluginDir = join(__dirname, "../src/userplugins", name);
+
+            async function doStuff() {
+                try {
+                    const head = (await readFile(join(pluginDir, ".git/HEAD"), "utf8")).match(/^ref: (.+)/)![1];
+                    const remoteHead = (await readFile(join(pluginDir, ".git/refs/remotes/origin/HEAD"), "utf8")).match(/^ref: (.+)/)![1];
+                    const localCommit = await readFile(join(pluginDir, ".git", head), "utf8");
+                    const remoteCommit = await readFile(join(pluginDir, ".git", remoteHead), "utf8");
+
+                    resolve(localCommit !== remoteCommit);
+                }
+                catch (e) {
+                    console.error(e);
+                    resolve(false);
+                }
+            }
+            doStuff();
+        });
     });
 }
 

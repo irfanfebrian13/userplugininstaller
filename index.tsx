@@ -6,6 +6,7 @@
 
 import "./misc/style.css";
 
+import { showNotification } from "@api/Notifications";
 import { definePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType, PluginNative } from "@utils/types";
@@ -32,9 +33,21 @@ export default definePlugin({
         element: SettingsTab,
         className: "vc-userplugins",
     }),
-    start() {
+    async start() {
         // @ts-ignore
         Vencord.Plugins.plugins.Settings.customSections.unshift(this.section);
+
+        const plugins = await Native.getUserplugins();
+        const updates = await Promise.all(plugins.map(p => Native.isUpdateAvailableForPlugin(p.directory!)));
+        if (updates.some(t => t)) {
+            const pluginsWithUpdates = plugins.filter((_, i) => updates[i]).map(p => p.name);
+            showNotification({
+                title: "UserPlugin updates are available!",
+                body: `${pluginsWithUpdates.length < 3 ? pluginsWithUpdates.join("and") : `${pluginsWithUpdates.slice(0, 2).join(", ")} and ${pluginsWithUpdates.length - 2} more`} ${pluginsWithUpdates.length === 1 || (pluginsWithUpdates.length - 2 === 1 && pluginsWithUpdates.length > 2) ? "is" : "are"} out-of-date`,
+                noPersist: true,
+                permanent: true
+            });
+        }
     },
     stop() {
         // @ts-ignore
