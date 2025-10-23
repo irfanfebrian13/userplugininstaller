@@ -48,7 +48,7 @@ function UserPluginsTab() {
     });
 
     return (
-        <STab title="UserPlugins">
+        <STab title={`UserPlugins${pluginsLoaded ? ` (${plugins.length}, ${plugins.filter(p => Vencord.Settings.plugins[p.name].enabled).length} enabled)` : ""}`}>
             <div className={cl("update-check-container")}>
                 {
                     isObjectEmpty(pluginsWithUpdates) ? (!updatesLoaded && <BaseText>Checking for updates...</BaseText>) : <Card className={classes(cl("info-card"), "vc-warning-card")}>
