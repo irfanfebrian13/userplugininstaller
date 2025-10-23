@@ -11,6 +11,7 @@ import { HeadingTertiary } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { SettingsTab as STab, wrapTab } from "@components/settings/tabs/BaseTab";
 import { PluginCard } from "@components/settings/tabs/plugins/PluginCard";
+import { classes, isObjectEmpty } from "@utils/misc";
 import { relaunch } from "@utils/native";
 import { Alerts, Card, Toasts, useEffect, useState } from "@webpack/common";
 
@@ -29,17 +30,41 @@ function UserPluginsTab() {
     }[]>([]);
     const [url, setUrl] = useState("");
     const [valid, setValid] = useState(false);
-    const [pluginsWithUpdates, setPluginsWithUpdates] = useState<string[]>([]);
+    const [pluginsWithUpdates, setPluginsWithUpdates] = useState<Record<string, string>>({});
+    const [updatesLoaded, loadUpdates] = useState(false);
 
     useEffect(() => {
-        Native.getUserplugins().then(pl => {
+        Native.getUserplugins().then(async pl => {
             setPlugins(pl);
             loadPlugins(true);
+
+            const updates = await Promise.all(pl.map(p => Native.isUpdateAvailableForPlugin(p.directory!)));
+            const pwu = plugins.filter((_, i) => updates[i]).map(p => ({
+                [p.directory!]: p.name
+            }));
+            setPluginsWithUpdates(Object.assign({}, ...pwu));
+            loadUpdates(true);
         });
     });
 
     return (
         <STab title="UserPlugins">
+            <div className={cl("update-check-container")}>
+                {
+                    isObjectEmpty(pluginsWithUpdates) ? (!updatesLoaded && <BaseText>Checking for updates...</BaseText>) : <Card className={classes(cl("info-card"), "vc-warning-card")}>
+                        <HeadingTertiary className={cl("install-title")}>Plugin Updates Available</HeadingTertiary>
+                        <Paragraph className={cl("install-desc")}>
+                            The following plugins are out-of-date:
+                            <ul className={cl("outdated-list")}>
+                                {
+                                    Object.values(pluginsWithUpdates).toSorted().map(pl => <li key={pl}>{pl}</li>)
+                                }
+                            </ul>
+                            You can update plugins below.
+                        </Paragraph>
+                    </Card>
+                }
+            </div>
             <Card className={cl("info-card")}>
                 <HeadingTertiary className={cl("install-title")}>Install Plugin</HeadingTertiary>
                 <Paragraph className={cl("install-desc")}>You can install a plugin from GitHub, GitLab, Codeberg, git.nin0.dev, or plugins.nin0.dev by pasting its clone URL here.</Paragraph>
@@ -86,14 +111,17 @@ function UserPluginsTab() {
                     </Button>
                 </div>
             </Card>
-            <div className={cl("update-check-container")}>
-                <BaseText>Checking for updates...</BaseText>
-            </div>
             <div className={cl("plugins-container")}>
                 {
                     pluginsLoaded ? <div className={cl("plugins-grid")}>
                         {
-                            plugins.map(plugin => {
+                            plugins.toSorted((a, b) => a.name.localeCompare(b.name, "en", {
+                                sensitivity: "base"
+                            })).toSorted((a, b) => {
+                                const updatePendingNames = Object.keys(pluginsWithUpdates);
+                                const [aa, bb] = [updatePendingNames.includes(a.directory!) ? 1000 : 0, updatePendingNames.includes(b.directory!) ? 1000 : 0];
+                                return bb - aa;
+                            }).map(plugin => {
                                 const ReworkedAddonCard = PluginCard({
                                     plugin: Vencord.Plugins.plugins[plugin.name],
                                     disabled: false,
@@ -106,6 +134,11 @@ function UserPluginsTab() {
                                     }
                                 });
                                 ReworkedAddonCard.props.footer = <div className={cl("plugin-footer")}>
+                                    {
+                                        Object.keys(pluginsWithUpdates).includes(plugin.directory!) && <Button size="small" onClick={() => Native.updatePlugin(plugin.directory!)}>
+                                            Update
+                                        </Button>
+                                    }
                                     <Button variant="secondary" size="small" disabled={plugin.remote === ""} onClick={() => VencordNative.native.openExternal(plugin.remote)}>
                                         Source
                                     </Button>
@@ -135,12 +168,3 @@ function UserPluginsTab() {
 }
 
 export default wrapTab(UserPluginsTab, "UserPlugins");
-
-/* <div className={cl("plugin-footer")}>
-                                        <Button variant="secondary" size="small">
-                                            Source
-                                        </Button>
-                                        <Button variant="dangerSecondary" size="small">
-                                            Uninstall
-                                        </Button>
-                                    </div>*/

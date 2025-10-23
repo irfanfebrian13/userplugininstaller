@@ -1,5 +1,6 @@
 .vc-userplugininstaller-info-card {
     padding: 15px 20px;
+    margin-bottom: 20px;
 }
 
 .vc-userplugininstaller-install-desc {
@@ -16,10 +17,6 @@
 }
 
 .vc-userplugininstaller-update-check-container {
-    margin-top: 10px;
-}
-
-.vc-userplugininstaller-plugins-container {
     margin-top: 10px;
 }
 
@@ -51,4 +48,10 @@
     margin-top: 10px;
     display: flex;
     gap: 5px;
+}
+
+.vc-userplugininstaller-outdated-list {
+    padding-left: 30px;
+    margin: 3px 0;
+    list-style-type: disc;
 }

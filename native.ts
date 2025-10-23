@@ -265,3 +265,6 @@ export async function getUserplugins() {
         .map(p => p.value);
 }
 
+export async function updatePlugin(_, directory: string) {
+    // TODO
+}
