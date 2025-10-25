@@ -23,6 +23,11 @@ export const settings = definePluginSettings({
     allowlistedChannels: {
         type: OptionType.STRING,
         description: "Comma separated list of channels where the Install Plugin button should be displayed"
+    },
+    notifyIfUpdate: {
+        type: OptionType.BOOLEAN,
+        description: "Show a Vencord notification if UserPlugins need to be updated",
+        default: true
     }
 });
 
@@ -59,15 +64,16 @@ export default definePlugin({
         this.pluginsWithUpdates.registerCallback((value, id) => {
             if (value.plugins.length === 0) return;
             this.pluginsWithUpdates.deregisterCallback(id);
-            showNotification({
-                title: "Some UserPlugins are out of date!",
-                body: "Click to open the UserPlugin Updater",
-                noPersist: true,
-                permanent: true,
-                onClick() {
-                    SettingsRouter.open("VCUserplugins");
-                },
-            });
+            if (settings.store.notifyIfUpdate)
+                showNotification({
+                    title: "Some UserPlugins are out of date!",
+                    body: "Click to open the UserPlugin Updater",
+                    noPersist: true,
+                    permanent: true,
+                    onClick() {
+                        SettingsRouter.open("VCUserplugins");
+                    },
+                });
         });
         const pls = await Native.getUserplugins();
         // @ts-ignore :trolley:
