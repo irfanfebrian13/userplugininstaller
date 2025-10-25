@@ -12,6 +12,8 @@ import { join } from "path";
 
 // @ts-ignore fuck off
 import pluginValidateContent from "./misc/pluginValidate.txt"; // i would use HTML but esbuild is being whiny
+// @ts-ignore fuck off
+import updateValidateContent from "./misc/updateValidate.txt"; // see above
 
 const PLUGIN_META_REGEX = /export default definePlugin\((?:\s|\/(?:\/|\*).*)*{\s*(?:\s|\/(?:\/|\*).*)*name:\s*(?:"|'|`)(.*)(?:"|'|`)(?:\s|\/(?:\/|\*).*)*,(?:\s|\/(?:\/|\*).*)*(?:\s|\/(?:\/|\*).*)*description:\s*(?:"|'|`)(.*)(?:"|'|`)(?:\s|\/(?:\/|\*).*)*/;
 // if edited, also edit in misc/constants.ts!!!
@@ -20,20 +22,20 @@ const CLONE_LINK_REGEX = /https:\/\/(?:((?:git(?:hub|lab)\.com|git\.(?:[a-zA-Z0-
 export async function rmPlugin(_, name: string): Promise<string> {
     // eslint-disable-next-line
     return new Promise(async (resolve, reject) => {
-        const pluginPath = join(__dirname, "..", "src", "userplugins", name);
-        if (!existsSync(pluginPath)) {
-            throw new Error("Plugin does not exist");
-        }
+        const ups = await getUserplugins();
+        const pl = ups.find(p => p.directory! === name);
+        if (!pl) return;
+
         const deleteReqDialog = await dialog.showMessageBox({
             title: "Uninstall plugin",
-            message: `Uninstall ${name}`,
+            message: `Uninstall ${pl.name}`,
             type: "error",
-            detail: `The uninstall of the userplugin ${name} has been requested. Would you like to do so?\n\nIf you did not initiate this, press No.`,
+            detail: `The uninstall of the userplugin ${pl.name} has been requested. Would you like to do so?\n\nIf you did not initiate this, press No.`,
             buttons: ["No", "Yes"]
         });
 
         if (deleteReqDialog.response !== 1) return reject("User rejected");
-        await rm(pluginPath, { recursive: true });
+        await rm(join(__dirname, "../src/userplugins", name), { recursive: true });
 
         await build();
         resolve("Done");
@@ -42,12 +44,11 @@ export async function rmPlugin(_, name: string): Promise<string> {
 
 export async function isUpdateAvailableForPlugin(_, name: string): Promise<boolean> {
     return new Promise(resolve => {
+        const pluginDir = join(__dirname, "../src/userplugins", name);
         const otherProc = exec("git fetch", {
-            cwd: join(__dirname, "..", name)
+            cwd: pluginDir
         });
         otherProc.once("close", () => {
-            const pluginDir = join(__dirname, "../src/userplugins", name);
-
             async function doStuff() {
                 try {
                     const head = (await readFile(join(pluginDir, ".git/HEAD"), "utf8")).match(/^ref: (.+)/)![1];
@@ -246,6 +247,17 @@ function generateReviewPluginContent(meta: {
     return `data:text/html;base64,${buf}`;
 }
 
+function generateUpdatePluginContent(meta: {
+    name: string;
+    description: string;
+    remote: string;
+    commit: string;
+}): string {
+    const template = updateValidateContent.replace("%PLUGINNAME%", meta.name.replaceAll("<", "&lt;")).replace("%PLUGINDESC%", meta.description.replaceAll("<", "&lt;")).replace("%REMOTE%", meta.remote).replace("%COMMITMESSAGE%", meta.commit.replaceAll("\n", "<br />"));
+    const buf = Buffer.from(template).toString("base64");
+    return `data:text/html;base64,${buf}`;
+}
+
 export async function getUserplugins() {
     const folderContents = await readdir(join(__dirname, "..", "src", "userplugins"), {
         withFileTypes: true
@@ -266,5 +278,84 @@ export async function getUserplugins() {
 }
 
 export async function updatePlugin(_, directory: string) {
-    // TODO
+    return new Promise((resolve, reject) => {
+        const pluginDir = join(__dirname, "../src/userplugins", directory);
+
+        async function doStuff() {
+            const pluginMeta = await getPluginMeta(pluginDir);
+
+            const win = new BrowserWindow({
+                maximizable: false,
+                minimizable: false,
+                width: 560,
+                height: 600,
+                resizable: false,
+                webPreferences: {
+                    devTools: true
+                },
+                title: "Review userplugin",
+                modal: true,
+                parent: BrowserWindow.getAllWindows()[0],
+                show: false,
+                autoHideMenuBar: true
+            });
+            const reView /* haha got it */ = new WebContentsView({
+                webPreferences: {
+                    devTools: true,
+                    nodeIntegration: true
+                }
+            });
+            win.contentView.addChildView(reView);
+
+            const commitProc = exec("git log origin/HEAD...HEAD --oneline --pretty=format:%an////////%h////////%H////////%s", {
+                cwd: pluginDir
+            });
+            let rawOutput = "";
+            commitProc.stdout?.on("data", d => {
+                rawOutput += String(d);
+            });
+            commitProc.once("close", () => {
+                win.loadURL(generateUpdatePluginContent({
+                    name: pluginMeta.name,
+                    description: pluginMeta.description,
+                    remote: pluginMeta.remote,
+                    commit: rawOutput.split("\n").map(line => line.split("////////")).map(([user, shortCommit, longCommit, message]) => `${user} (<a href="${pluginMeta.remote.replace("plugins.nin0.dev", "git.nin0.dev/userplugins")}/commit/${longCommit}" style="font-family: monospace;">${shortCommit}</a>) ~ ${message}`).join("\n")
+                }));
+                win.on("page-title-updated", async e => {
+                    if (win.webContents.getTitle().startsWith("openLink:")) {
+                        await shell.openExternal(win.webContents.getTitle().replace("openLink:", ""));
+                    }
+                    switch (win.webContents.getTitle() as "abortInstall" | "install") {
+                        case "abortInstall": {
+                            win.close();
+                            return reject("Rejected by user");
+                        }
+                        case "install": {
+                            win.close();
+                            try {
+                                const otherProc = exec("git rebase origin/HEAD", {
+                                    cwd: pluginDir
+                                });
+                                let errored = "";
+                                otherProc.stderr?.on("data", d => { if (String(d).includes("Success")) return; errored += String(d); });
+                                otherProc.once("close", () => {
+                                    if (errored) if (!errored.includes("Success")) return reject(`Failed to apply the update, chances are you have local changes that conflict with your remote. Git errors:\n\n${errored}`);
+                                    build().then(() => resolve(JSON.stringify({
+                                        name: pluginMeta.name,
+                                        native: pluginMeta.usesNative
+                                    })));
+                                });
+                            }
+                            catch (e) {
+                                reject((e as Error).toString());
+                            }
+                            break;
+                        }
+                    }
+                });
+            });
+            win.show();
+        }
+        doStuff();
+    });
 }

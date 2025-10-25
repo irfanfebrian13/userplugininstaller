@@ -14,6 +14,7 @@ import { SettingsRouter } from "@webpack/common";
 
 import SettingsTab from "./components/SettingsTab";
 import UserpluginInstallButton from "./components/UserpluginInstallButton";
+import { VariableWithCallbacks } from "./VariableWithCallbacks";
 
 // @ts-ignore
 export const Native = VencordNative.pluginHelpers.UserpluginInstaller as PluginNative<typeof import("./native")>;
@@ -34,29 +35,64 @@ export default definePlugin({
         element: SettingsTab,
         className: "vc-userplugins",
     }),
+    async checkPluginUpdates() {
+        for (const p of this.plugins.value()) {
+            if (await Native.isUpdateAvailableForPlugin(p.directory!)) {
+                const t = this.pluginsWithUpdates.value().plugins;
+                t.push(p.directory!);
+                this.pluginsWithUpdates.value({
+                    finished: false,
+                    plugins: t
+                });
+            }
+        }
+        const t = this.pluginsWithUpdates.value().plugins;
+        this.pluginsWithUpdates.value({
+            finished: true,
+            plugins: t
+        });
+    },
     async start() {
         // @ts-ignore
-        Vencord.Plugins.plugins.Settings.customSections.unshift(this.section);
+        Vencord.Plugins.plugins.Settings.customSections.push(this.section);
 
-        const plugins = await Native.getUserplugins();
-        const updates = await Promise.all(plugins.map(p => Native.isUpdateAvailableForPlugin(p.directory!)));
-        if (updates.some(t => t)) {
-            const pluginsWithUpdates = plugins.filter((_, i) => updates[i]).map(p => p.name);
+        this.pluginsWithUpdates.registerCallback((value, id) => {
+            if (value.plugins.length === 0) return;
+            this.pluginsWithUpdates.deregisterCallback(id);
             showNotification({
-                title: "UserPlugin updates are available!",
-                body: `${pluginsWithUpdates.length < 3 ? pluginsWithUpdates.join("and") : `${pluginsWithUpdates.slice(0, 2).join(", ")} and ${pluginsWithUpdates.length - 2} more`} ${pluginsWithUpdates.length === 1 || (pluginsWithUpdates.length - 2 === 1 && pluginsWithUpdates.length > 2) ? "is" : "are"} out-of-date`,
+                title: "Some UserPlugins are out of date!",
+                body: "Click to open the UserPlugin Updater",
                 noPersist: true,
                 permanent: true,
                 onClick() {
                     SettingsRouter.open("VCUserplugins");
                 },
             });
-        }
+        });
+        const pls = await Native.getUserplugins();
+        // @ts-ignore :trolley:
+        this.plugins.value(pls);
+        await this.checkPluginUpdates();
     },
     stop() {
         // @ts-ignore
         Vencord.Plugins.plugins.Settings.customSections.splice(Vencord.Plugins.plugins.Settings.customSections.indexOf(this.section), 1);
     },
+    plugins: new VariableWithCallbacks<{
+        name: string;
+        description: string;
+        usesPreSend: boolean;
+        usesNative: boolean;
+        directory: string;
+        remote: string;
+    }[]>([]),
+    pluginsWithUpdates: new VariableWithCallbacks<{
+        finished: boolean;
+        plugins: string[];
+    }>({
+        finished: false,
+        plugins: []
+    }),
     settings,
     authors: [Devs.nin0dev],
     renderMessageAccessory: props => {

@@ -15,7 +15,7 @@ import { classes, isObjectEmpty } from "@utils/misc";
 import { relaunch } from "@utils/native";
 import { Alerts, Card, Toasts, useEffect, useState } from "@webpack/common";
 
-import { Native } from "..";
+import userpluginInstaller, { Native } from "..";
 import { cl, CLONE_LINK_REGEX, showInstallFinishedAlert } from "../misc/constants";
 
 function UserPluginsTab() {
@@ -34,18 +34,28 @@ function UserPluginsTab() {
     const [updatesLoaded, loadUpdates] = useState(false);
 
     useEffect(() => {
-        Native.getUserplugins().then(async pl => {
-            setPlugins(pl);
-            loadPlugins(true);
+        const { plugins: plgobj, pluginsWithUpdates: pwug } = userpluginInstaller;
+        setPlugins(plgobj.value());
+        loadPlugins(true);
+        const cid2 = plgobj.registerCallback(value => setPlugins(value));
 
-            const updates = await Promise.all(pl.map(p => Native.isUpdateAvailableForPlugin(p.directory!)));
-            const pwu = plugins.filter((_, i) => updates[i]).map(p => ({
-                [p.directory!]: p.name
+        const setPWU = value => {
+            const pwu = value.plugins.map(pg => ({
+                [pg]: plgobj.value().find(pfjh => pfjh.directory === pg)?.name
             }));
             setPluginsWithUpdates(Object.assign({}, ...pwu));
-            loadUpdates(true);
+            loadUpdates(value.finished);
+        };
+        const cid = pwug.registerCallback(value => {
+            setPWU(value);
         });
-    });
+        setPWU(pwug.value());
+
+        return () => {
+            pwug.deregisterCallback(cid);
+            plgobj.deregisterCallback(cid2);
+        };
+    }, []);
 
     return (
         <STab title={`UserPlugins${pluginsLoaded ? ` (${plugins.length}, ${plugins.filter(p => Vencord.Settings.plugins[p.name].enabled).length} enabled)` : ""}`}>
@@ -60,6 +70,9 @@ function UserPluginsTab() {
                                     Object.values(pluginsWithUpdates).toSorted().map(pl => <li key={pl}>{pl}</li>)
                                 }
                             </ul>
+                            {
+                                !updatesLoaded && "and possibly more, as update checking is not finished. "
+                            }
                             You can update plugins below.
                         </Paragraph>
                     </Card>
@@ -135,7 +148,33 @@ function UserPluginsTab() {
                                 });
                                 ReworkedAddonCard.props.footer = <div className={cl("plugin-footer")}>
                                     {
-                                        Object.keys(pluginsWithUpdates).includes(plugin.directory!) && <Button size="small" onClick={() => Native.updatePlugin(plugin.directory!)}>
+                                        Object.keys(pluginsWithUpdates).includes(plugin.directory!) && <Button size="small" onClick={async () => {
+                                            try {
+                                                await Native.updatePlugin(plugin.directory!);
+                                                const oldPWU = userpluginInstaller.pluginsWithUpdates.value().plugins;
+                                                oldPWU.splice(oldPWU.indexOf(plugin.directory!), 1);
+                                                userpluginInstaller.pluginsWithUpdates.value({
+                                                    finished: true,
+                                                    plugins: oldPWU
+                                                });
+                                                Alerts.show({
+                                                    title: "Done!",
+                                                    body: `${plugin.name} has been updated. A ${plugin.usesNative ? "restart" : "refresh"} is needed to apply the update.`,
+                                                    confirmText: plugin.usesNative ? "Restart" : "Refresh",
+                                                    cancelText: "Later",
+                                                    onConfirm() {
+                                                        plugin.usesNative ? relaunch() : window.location.reload();
+                                                    }
+                                                });
+                                            }
+                                            catch (e: any) {
+                                                if (e.toString().includes("silentStop")) return;
+                                                Alerts.show({
+                                                    title: "Update error",
+                                                    body: e.toString()
+                                                });
+                                            }
+                                        }}>
                                             Update
                                         </Button>
                                     }
@@ -146,8 +185,8 @@ function UserPluginsTab() {
                                         await Native.rmPlugin(plugin.directory!);
                                         Alerts.show({
                                             title: "Done!",
-                                            body: `${plugin.name} has been uninstalled. A refresh is needed to fully remove the plugin.`,
-                                            confirmText: "Refresh",
+                                            body: `${plugin.name} has been uninstalled. A ${plugin.usesNative ? "restart" : "refresh"} is needed to fully remove the plugin.`,
+                                            confirmText: plugin.usesNative ? "Restart" : "Refresh",
                                             cancelText: "Later",
                                             onConfirm() {
                                                 plugin.usesNative ? relaunch() : window.location.reload();
