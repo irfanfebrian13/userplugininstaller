@@ -5,9 +5,9 @@
  */
 
 import { Button } from "@components/Button";
-import { Alerts, ChannelStore, SettingsRouter, useEffect, useState } from "@webpack/common";
+import { Alerts, ChannelStore, useEffect, useState } from "@webpack/common";
 
-import userpluginInstaller, { Native, settings } from "..";
+import userpluginInstaller, { Native, OpenSettingsModule, settings } from "..";
 import { CLONE_LINK_REGEX, showInstallFinishedAlert, WHITELISTED_SHARE_CHANNELS } from "../misc/constants";
 
 export default function UserpluginInstallButton({ props }: any) {
@@ -35,7 +35,7 @@ export default function UserpluginInstallButton({ props }: any) {
             }}
                 variant={installed ? "secondary" : "primary"}
                 onClick={async () => {
-                    if (installed) return void SettingsRouter.open("VCUserplugins");
+                    if (installed) return void OpenSettingsModule.openUserSettings("vencord_userplugins");
                     try {
                         const { name, native } = JSON.parse(await Native.initPluginInstall(gitLink[0], gitLink[[1, 4][idpl]], gitLink[[2, 5][idpl]], gitLink[[3, 6][idpl]]));
                         showInstallFinishedAlert(name, native);

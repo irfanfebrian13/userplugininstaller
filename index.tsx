@@ -8,9 +8,10 @@ import "./misc/style.css";
 
 import { showNotification } from "@api/Notifications";
 import { definePluginSettings } from "@api/Settings";
+import plSettings from "@plugins/_core/settings";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType, PluginNative } from "@utils/types";
-import { SettingsRouter } from "@webpack/common";
+import { findByPropsLazy, findComponentByCodeLazy } from "@webpack";
 
 import SettingsTab from "./components/SettingsTab";
 import UserpluginInstallButton from "./components/UserpluginInstallButton";
@@ -18,6 +19,8 @@ import { VariableWithCallbacks } from "./VariableWithCallbacks";
 
 // @ts-ignore
 export const Native = VencordNative.pluginHelpers.UserpluginInstaller as PluginNative<typeof import("./native")>;
+export const OpenSettingsModule = findByPropsLazy("openUserSettings");
+const AppsIcon = findComponentByCodeLazy("2.95H20a2 2 0");
 
 export const settings = definePluginSettings({
     allowlistedChannels: {
@@ -34,12 +37,6 @@ export const settings = definePluginSettings({
 export default definePlugin({
     name: "UserpluginInstaller",
     description: "Install userplugins with a simple button click",
-    section: () => ({
-        section: "VCUserplugins",
-        label: "UserPlugins",
-        element: SettingsTab,
-        className: "vc-userplugins",
-    }),
     async checkPluginUpdates() {
         for (const p of this.plugins.value()) {
             if (await Native.isUpdateAvailableForPlugin(p.directory!)) {
@@ -57,9 +54,15 @@ export default definePlugin({
             plugins: t
         });
     },
+    section: {
+        key: "vencord_userplugins",
+        title: "UserPlugins",
+        panelTitle: "UserPlugins",
+        Component: SettingsTab,
+        Icon: AppsIcon
+    },
     async start() {
-        // @ts-ignore
-        Vencord.Plugins.plugins.Settings.customSections.push(this.section);
+        plSettings.customEntries.push(this.section);
 
         this.pluginsWithUpdates.registerCallback((value, id) => {
             if (value.plugins.length === 0) return;
@@ -71,7 +74,7 @@ export default definePlugin({
                     noPersist: true,
                     permanent: true,
                     onClick() {
-                        SettingsRouter.open("VCUserplugins");
+                        OpenSettingsModule.openUserSettings("vencord_userplugins");
                     },
                 });
         });
@@ -82,7 +85,7 @@ export default definePlugin({
     },
     stop() {
         // @ts-ignore
-        Vencord.Plugins.plugins.Settings.customSections.splice(Vencord.Plugins.plugins.Settings.customSections.indexOf(this.section), 1);
+        plSettings.customEntries.splice(plSettings.customEntries.indexOf(this.section), 1);
     },
     plugins: new VariableWithCallbacks<{
         name: string;
