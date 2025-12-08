@@ -74,7 +74,7 @@ export default definePlugin({
                     noPersist: true,
                     permanent: true,
                     onClick() {
-                        OpenSettingsModule.openUserSettings("vencord_userplugins");
+                        OpenSettingsModule.openUserSettings("vencord_userplugins_panel");
                     },
                 });
         });
