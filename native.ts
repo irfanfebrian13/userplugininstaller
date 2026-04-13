@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { CspPolicies, ImageScriptsAndCssSrc } from "@main/csp";
 import { exec, spawn } from "child_process";
 import { BrowserWindow, dialog, shell, WebContentsView } from "electron";
 import { existsSync, readdirSync, readFileSync } from "fs";
@@ -18,6 +19,8 @@ import updateValidateContent from "./misc/updateValidate.txt"; // see above
 const PLUGIN_META_REGEX = /export default definePlugin\((?:\s|\/(?:\/|\*).*)*{\s*(?:\s|\/(?:\/|\*).*)*name:\s*(?:"|'|`)(.*)(?:"|'|`)(?:\s|\/(?:\/|\*).*)*,(?:\s|\/(?:\/|\*).*)*(?:\s|\/(?:\/|\*).*)*description:\s*(?:"|'|`)(.*)(?:"|'|`)(?:\s|\/(?:\/|\*).*)*/;
 // if edited, also edit in misc/constants.ts!!!
 const CLONE_LINK_REGEX = /https:\/\/(?:((?:git(?:hub|lab)\.com|git\.(?:[a-zA-Z0-9]|\.)+|codeberg\.org))\/(?!user-attachments)((?:[a-zA-Z0-9]|-)+)\/((?:[a-zA-Z0-9]|-|\.)+)(?:\.git)?|(plugins\.(nin0)\.dev)\/((?:[a-zA-Z0-9]|-|\.)+))(?:\/)?/;
+
+CspPolicies["unpkg.com"] = ImageScriptsAndCssSrc;
 
 export async function rmPlugin(_, name: string): Promise<string> {
     // eslint-disable-next-line
@@ -59,7 +62,6 @@ export async function isUpdateAvailableForPlugin(_, name: string): Promise<boole
                     resolve(localCommit !== remoteCommit);
                 }
                 catch (e) {
-                    console.error(e);
                     resolve(false);
                 }
             }

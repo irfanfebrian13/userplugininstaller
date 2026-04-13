@@ -31,6 +31,11 @@ export const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         description: "Show a Vencord notification if UserPlugins need to be updated",
         default: true
+    },
+    neverNotifyForPlugins: {
+        type: OptionType.STRING,
+        description: "Never show update notifications for these plugins (you can still update them from the UserPlugins tab)",
+        default: ""
     }
 });
 
@@ -66,6 +71,8 @@ export default definePlugin({
 
         this.pluginsWithUpdates.registerCallback((value, id) => {
             if (value.plugins.length === 0) return;
+            if (settings.store.neverNotifyForPlugins.split(",").map(t => t.trim().toLowerCase()).includes(value.plugins[value.plugins.length - 1].toLowerCase()))
+                return;
             this.pluginsWithUpdates.deregisterCallback(id);
             if (settings.store.notifyIfUpdate)
                 showNotification({
