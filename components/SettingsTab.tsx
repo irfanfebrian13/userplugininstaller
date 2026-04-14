@@ -17,7 +17,7 @@ import {
 import { PluginCard } from "@components/settings/tabs/plugins/PluginCard";
 import { classes, isObjectEmpty } from "@utils/misc";
 import { relaunch } from "@utils/native";
-import { Alerts, Toasts, useEffect, useState } from "@webpack/common";
+import { Alerts, ChannelStore, Parser, Toasts, useEffect, useState } from "@webpack/common";
 
 import userpluginInstaller, { Native } from "..";
 import {
@@ -36,6 +36,7 @@ function UserPluginsTab() {
             usesNative: boolean;
             directory?: string;
             remote: string;
+            supportChannelID?: string;
         }[]
     >([]);
     const [url, setUrl] = useState("");
@@ -50,17 +51,17 @@ function UserPluginsTab() {
             userpluginInstaller;
         setPlugins(plgobj.value());
         loadPlugins(true);
-        const cid2 = plgobj.registerCallback((value) => setPlugins(value));
+        const cid2 = plgobj.registerCallback(value => setPlugins(value));
 
-        const setPWU = (value) => {
-            const pwu = value.plugins.map((pg) => ({
-                [pg]: plgobj.value().find((pfjh) => pfjh.directory === pg)
+        const setPWU = value => {
+            const pwu = value.plugins.map(pg => ({
+                [pg]: plgobj.value().find(pfjh => pfjh.directory === pg)
                     ?.name,
             }));
             setPluginsWithUpdates(Object.assign({}, ...pwu));
             loadUpdates(value.finished);
         };
-        const cid = pwug.registerCallback((value) => {
+        const cid = pwug.registerCallback(value => {
             setPWU(value);
         });
         setPWU(pwug.value());
@@ -73,7 +74,7 @@ function UserPluginsTab() {
 
     return (
         <STab
-            title={`UserPlugins${pluginsLoaded ? ` (${plugins.length}, ${plugins.filter((p) => Vencord.Settings.plugins[p.name].enabled).length} enabled)` : ""}`}
+            title={`UserPlugins${pluginsLoaded ? ` (${plugins.length}, ${plugins.filter(p => Vencord.Settings.plugins[p.name].enabled).length} enabled)` : ""}`}
         >
             <div className={cl("update-check-container")}>
                 {isObjectEmpty(pluginsWithUpdates) ? (
@@ -92,7 +93,7 @@ function UserPluginsTab() {
                             <ul className={cl("outdated-list")}>
                                 {Object.values(pluginsWithUpdates)
                                     .toSorted()
-                                    .map((pl) => (
+                                    .map(pl => (
                                         <li key={pl}>{pl}</li>
                                     ))}
                             </ul>
@@ -114,15 +115,15 @@ function UserPluginsTab() {
                 </Paragraph>
                 <div className={cl("install-field")}>
                     <CheckedTextInput
-                        onChange={(t) => setUrl(t)}
-                        validate={(t) => {
+                        onChange={t => setUrl(t)}
+                        validate={t => {
                             const match = t.match(CLONE_LINK_REGEX);
                             if (match) {
                                 const idpl = match.includes("plugins.nin0.dev")
                                     ? 1
                                     : 0;
                                 const installed = plugins
-                                    .map((p) => p.directory)
+                                    .map(p => p.directory)
                                     .includes(match[[3, 6][idpl]]);
                                 if (installed) {
                                     setValid(false);
@@ -192,7 +193,7 @@ function UserPluginsTab() {
                                 ];
                                 return bb - aa;
                             })
-                            .map((plugin) => {
+                            .map(plugin => {
                                 const ReworkedAddonCard = PluginCard({
                                     plugin: Vencord.Plugins.plugins[
                                         plugin.name
@@ -304,6 +305,11 @@ function UserPluginsTab() {
                                         >
                                             Uninstall
                                         </Button>
+                                        {
+                                            plugin.supportChannelID && <div>
+                                                {Parser.parse(`\\🏥 <#${plugin.supportChannelID}>${ChannelStore.getChannel(plugin.supportChannelID) ? "" : " *(click on Unknown to go to it)*"}`)}
+                                            </div>
+                                        }
                                     </div>
                                 );
                                 return ReworkedAddonCard;

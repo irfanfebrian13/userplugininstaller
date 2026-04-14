@@ -18,6 +18,7 @@ import pluginValidateContent from "./misc/pluginValidate.txt"; // i would use HT
 import setGitPathContent from "./misc/setGitPath.txt";
 // @ts-ignore fuck off
 import updateValidateContent from "./misc/updateValidate.txt"; // see above
+import YAML from "./yaml.js";
 
 const PLUGIN_META_REGEX = /export default definePlugin\((?:\s|\/(?:\/|\*).*)*{\s*(?:\s|\/(?:\/|\*).*)*name:\s*(?:"|'|`)(.*)(?:"|'|`)(?:\s|\/(?:\/|\*).*)*,(?:\s|\/(?:\/|\*).*)*(?:\s|\/(?:\/|\*).*)*description:\s*(?:"|'|`)(.*)(?:"|'|`)(?:\s|\/(?:\/|\*).*)*/;
 // if edited, also edit in misc/constants.ts!!!
@@ -180,6 +181,7 @@ async function getPluginMeta(path: string, extra: object = {}): Promise<{
     usesNative: boolean;
     directory?: string;
     remote: string;
+    supportChannelID?: string;
 }> {
     return new Promise((resolve, reject) => {
         const files = readdirSync(path);
@@ -201,6 +203,18 @@ async function getPluginMeta(path: string, extra: object = {}): Promise<{
             remoteURL = null;
         }
 
+        let supportChannelID;
+        try {
+            const meta = readFileSync(join(path, "meta.yml"), "utf8");
+            console.log(meta);
+            const parsed = YAML.load(meta);
+            if (parsed.thread && typeof parsed.thread === "string" && /^\d+$/.test(parsed.thread)) {
+                supportChannelID = parsed.thread;
+            }
+        } catch {
+            supportChannelID = null;
+        }
+
         const rawMeta = file.match(PLUGIN_META_REGEX);
         resolve({
             name: rawMeta![1],
@@ -208,6 +222,7 @@ async function getPluginMeta(path: string, extra: object = {}): Promise<{
             usesPreSend: file.includes("PreSendListener") || file.includes("onBeforeMessage"),
             usesNative: files.includes("native.ts") || files.includes("native.js"),
             remote: remoteURL ? remoteURL[1] : "",
+            supportChannelID,
             ...extra
         });
 
@@ -449,4 +464,11 @@ export async function openGitPathModal(_: any) {
     if (gitPathSet) {
         win.webContents.executeJavaScript(`document.querySelector("input").value = ${JSON.stringify(gitPathSet)};`);
     }
+
+    console.log(YAML.load(`
+    name: test
+    items:
+      - a
+      - b
+    `));
 }

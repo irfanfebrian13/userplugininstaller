@@ -47,7 +47,14 @@
 .vc-userplugininstaller-plugin-footer {
     margin-top: 10px;
     display: flex;
+    flex-wrap: wrap;
     gap: 5px;
+
+    div {
+        flex-basis: 100%;
+        margin-top: 5px;
+        font-size: 0.9rem;
+    }
 }
 
 .vc-userplugininstaller-outdated-list {
