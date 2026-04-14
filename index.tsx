@@ -8,6 +8,7 @@ import "./misc/style.css";
 
 import { showNotification } from "@api/Notifications";
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
 import plSettings from "@plugins/_core/settings";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType, PluginNative } from "@utils/types";
@@ -25,7 +26,7 @@ const AppsIcon = findComponentByCodeLazy("2.95H20a2 2 0");
 export const settings = definePluginSettings({
     allowlistedChannels: {
         type: OptionType.STRING,
-        description: "Comma separated list of channels where the Install Plugin button should be displayed"
+        description: "Comma separated list of channels where the Install Plugin button should be displayed. It is always displayed in the Vencord Userplugin channels"
     },
     notifyIfUpdate: {
         type: OptionType.BOOLEAN,
@@ -36,6 +37,14 @@ export const settings = definePluginSettings({
         type: OptionType.STRING,
         description: "Never show update notifications for these plugins (you can still update them from the UserPlugins tab)",
         default: ""
+    },
+    setGitPath: {
+        type: OptionType.COMPONENT,
+        component: () => <Button onClick={() => {
+            Native.openGitPathModal();
+        }} variant="secondary">
+            Set Git path
+        </Button>
     }
 });
 
