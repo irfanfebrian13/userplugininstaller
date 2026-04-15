@@ -14,8 +14,6 @@ import { Devs } from "@utils/constants";
 import definePlugin, { OptionType, PluginNative } from "@utils/types";
 import { findByPropsLazy, findComponentByCodeLazy } from "@webpack";
 
-import { PluginMeta } from "~plugins";
-
 import SettingsTab from "./components/SettingsTab";
 import UserpluginInstallButton from "./components/UserpluginInstallButton";
 import { VariableWithCallbacks } from "./VariableWithCallbacks";
@@ -53,7 +51,6 @@ export const settings = definePluginSettings({
 export default definePlugin({
     name: "UserpluginInstaller",
     description: "Install userplugins with a simple button click",
-    hidden: PluginMeta ? Object.values(PluginMeta ?? {}).some(p => p.userPlugin) : false,
     async checkPluginUpdates() {
         for (const p of this.plugins.value()) {
             if (await Native.isUpdateAvailableForPlugin(p.directory!)) {
