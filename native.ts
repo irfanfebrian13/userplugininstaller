@@ -4,13 +4,12 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { CspPolicies, ImageScriptsAndCssSrc } from "@main/csp";
 import { NativeSettings } from "@main/settings";
 import { exec, spawn } from "child_process";
 import { BrowserWindow, dialog, shell, WebContentsView } from "electron";
 import { existsSync, readdirSync, readFileSync } from "fs";
 import { readdir, readFile, rm } from "fs/promises";
-import { join } from "path";
+import { basename, join } from "path";
 
 // @ts-ignore fuck off
 import pluginValidateContent from "./misc/pluginValidate.txt"; // i would use HTML but esbuild is being whiny
@@ -24,7 +23,7 @@ const PLUGIN_META_REGEX = /export default definePlugin\((?:\s|\/(?:\/|\*).*)*{\s
 // if edited, also edit in misc/constants.ts!!!
 const CLONE_LINK_REGEX = /https:\/\/(?:((?:git(?:hub|lab)\.com|git\.(?:[a-zA-Z0-9]|\.)+|codeberg\.org))\/(?!user-attachments)((?:[a-zA-Z0-9]|-)+)\/((?:[a-zA-Z0-9]|-|\.)+)(?:\.git)?|(plugins\.(nin0)\.dev)\/((?:[a-zA-Z0-9]|-|\.)+))(?:\/)?/;
 
-CspPolicies["unpkg.com"] = ImageScriptsAndCssSrc;
+const vencordPath = ["desktop", "equibop"].includes(basename(__dirname)) ? join(__dirname, "../") : __dirname;
 
 export async function rmPlugin(_, name: string): Promise<string> {
     // eslint-disable-next-line
@@ -42,7 +41,7 @@ export async function rmPlugin(_, name: string): Promise<string> {
         });
 
         if (deleteReqDialog.response !== 1) return reject("User rejected");
-        await rm(join(__dirname, "../src/userplugins", name), { recursive: true });
+        await rm(join(vencordPath, "../src/userplugins", name), { recursive: true });
 
         await build();
         resolve("Done");
@@ -51,7 +50,7 @@ export async function rmPlugin(_, name: string): Promise<string> {
 
 export async function isUpdateAvailableForPlugin(_, name: string): Promise<boolean> {
     return new Promise(resolve => {
-        const pluginDir = join(__dirname, "../src/userplugins", name);
+        const pluginDir = join(vencordPath, "../src/userplugins", name);
         const otherProc = exec("git fetch", {
             cwd: pluginDir
         });
@@ -104,7 +103,7 @@ export function initPluginInstall(_, link: string, source: string, owner: string
         }
 
         // Get plugin meta
-        const meta = await getPluginMeta(join(__dirname, "..", "src", "userplugins", repo));
+        const meta = await getPluginMeta(join(vencordPath, "..", "src", "userplugins", repo));
 
         // Review plugin
         const win = new BrowserWindow({
@@ -134,7 +133,7 @@ export function initPluginInstall(_, link: string, source: string, owner: string
             switch (win.webContents.getTitle() as "abortInstall" | "reviewCode" | "install") {
                 case "abortInstall": {
                     win.close();
-                    await rm(join(__dirname, "..", "src", "userplugins", repo), {
+                    await rm(join(vencordPath, "..", "src", "userplugins", repo), {
                         recursive: true
                     });
                     return reject("Rejected by user");
@@ -162,7 +161,7 @@ export function initPluginInstall(_, link: string, source: string, owner: string
 async function build(): Promise<any> {
     return new Promise((resolve, reject) => {
         const proc = exec("pnpm build --dev", {
-            cwd: join(__dirname, ".."),
+            cwd: join(vencordPath, ".."),
             shell: process.env.SHELL || process.env.ComSpec || "/bin/sh"
         });
         proc.once("close", () => {
@@ -232,21 +231,21 @@ async function getPluginMeta(path: string, extra: object = {}): Promise<{
 async function cloneRepo(link: string, repo: string): Promise<void> {
     return new Promise((resolve, reject) => {
         const proc = spawn("git", ["clone", link], {
-            cwd: join(__dirname, "..", "src", "userplugins")
+            cwd: join(vencordPath, "..", "src", "userplugins")
         });
         proc.once("close", async () => {
             if (proc.exitCode !== 0) {
-                if (!existsSync(join(__dirname, "..", "src", "userplugins", repo)))
+                if (!existsSync(join(vencordPath, "..", "src", "userplugins", repo)))
                     return reject("Failed to clone");
                 const deleteReqDialog = await dialog.showMessageBox({
                     title: "Error",
                     message: "Plugin already exists",
                     type: "error",
-                    detail: `The plugin that you tried to clone already exists at ${join(__dirname, "..", "src", "userplugins")}.\nWould you like to reclone it? Only do this if you want to reinstall or update the plugin.`,
+                    detail: `The plugin that you tried to clone already exists at ${join(vencordPath, "..", "src", "userplugins")}.\nWould you like to reclone it? Only do this if you want to reinstall or update the plugin.`,
                     buttons: ["No", "Yes"]
                 });
                 if (deleteReqDialog.response !== 1) return reject("User rejected");
-                await rm(join(__dirname, "..", "src", "userplugins", repo), {
+                await rm(join(vencordPath, "..", "src", "userplugins", repo), {
                     recursive: true
                 });
                 await cloneRepo(link, repo);
@@ -279,7 +278,7 @@ function generateUpdatePluginContent(meta: {
 }
 
 export async function getUserplugins() {
-    const folderContents = await readdir(join(__dirname, "..", "src", "userplugins"), {
+    const folderContents = await readdir(join(vencordPath, "..", "src", "userplugins"), {
         withFileTypes: true
     });
     const plugins = await Promise.allSettled(
@@ -299,7 +298,7 @@ export async function getUserplugins() {
 
 export async function updatePlugin(_, directory: string) {
     return new Promise((resolve, reject) => {
-        const pluginDir = join(__dirname, "../src/userplugins", directory);
+        const pluginDir = join(vencordPath, "../src/userplugins", directory);
 
         async function doStuff() {
             const pluginMeta = await getPluginMeta(pluginDir);
