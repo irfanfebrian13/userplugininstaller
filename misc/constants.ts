@@ -16,7 +16,7 @@ export const cl = classNameFactory("vc-userplugininstaller-");
 export function showInstallFinishedAlert(pluginToEnable: string, native: boolean) {
     Alerts.show({
         title: "Done!",
-        body: `${pluginToEnable} has been successfully installed. However, as it makes use of native functions, a client restart is required. What now?`,
+        body: `${pluginToEnable} has been successfully installed.${native ? " However, as it makes use of native functions, a client restart is required." : ""} What now?`,
         confirmText: `Enable & ${native ? "restart" : "refresh"}`,
         cancelText: native ? "Restart" : "Refresh",
         onConfirm() {
