@@ -4,17 +4,20 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { pluginRequiresRestart, startPlugin, stopPlugin } from "@api/PluginManager";
+import { useSettings } from "@api/Settings";
 import { BaseText } from "@components/BaseText";
 import { Button } from "@components/Button";
 import { Card } from "@components/Card";
 import { CheckedTextInput } from "@components/CheckedTextInput";
 import { HeadingTertiary } from "@components/Heading";
+import { DeleteIcon } from "@components/Icons";
 import { Paragraph } from "@components/Paragraph";
+import { AddonCard } from "@components/settings";
 import {
     SettingsTab as STab,
     wrapTab,
 } from "@components/settings/tabs/BaseTab";
-import { PluginCard } from "@components/settings/tabs/plugins/PluginCard";
 import { classes, isObjectEmpty } from "@utils/misc";
 import { closeAllModals } from "@utils/modal";
 import { relaunch } from "@utils/native";
@@ -28,6 +31,7 @@ import {
 } from "../misc/constants";
 
 function UserPluginsTab() {
+    const rs = useSettings(["plugins.*"]);
     const [pluginsLoaded, loadPlugins] = useState(false);
     const [plugins, setPlugins] = useState<
         {
@@ -196,126 +200,133 @@ function UserPluginsTab() {
                                 return bb - aa;
                             })
                             .map(plugin => {
-                                const ReworkedAddonCard = PluginCard({
-                                    plugin: Vencord.Plugins.plugins[
-                                        plugin.name
-                                    ],
-                                    disabled: false,
-                                    onRestartNeeded() {
-                                        Toasts.show({
-                                            id: Toasts.genId(),
-                                            type: Toasts.Type.MESSAGE,
-                                            message:
-                                                "Restart to apply changes!",
-                                        });
-                                    },
-                                });
-                                ReworkedAddonCard.props.footer = (
-                                    <div className={cl("plugin-footer")}>
-                                        {Object.keys(
-                                            pluginsWithUpdates,
-                                        ).includes(plugin.directory!) && (
-                                            <Button
-                                                size="small"
-                                                onClick={async () => {
-                                                    try {
-                                                        await Native.updatePlugin(
-                                                            plugin.directory!,
-                                                        );
-                                                        const oldPWU =
-                                                            userpluginInstaller.pluginsWithUpdates.value()
-                                                                .plugins;
-                                                        oldPWU.splice(
-                                                            oldPWU.indexOf(
+
+                                const pl = Vencord.Plugins.plugins[
+                                    plugin.name
+                                ];
+                                return <AddonCard
+                                    key={pl.name}
+                                    name={pl.name}
+                                    description={pl.description}
+                                    enabled={rs.plugins[pl.name].enabled}
+                                    infoButton={<button
+                                        role="switch"
+                                        onClick={async () => {
+                                            await Native.rmPlugin(
+                                                plugin.directory!,
+                                            );
+                                            Alerts.show({
+                                                title: "Done!",
+                                                body: `${plugin.name} has been uninstalled. A ${plugin.usesNative ? "restart" : "refresh"} is needed to fully remove the plugin.`,
+                                                confirmText:
+                                                    plugin.usesNative
+                                                        ? "Restart"
+                                                        : "Refresh",
+                                                cancelText: "Later",
+                                                onConfirm() {
+                                                    plugin.usesNative
+                                                        ? relaunch()
+                                                        : window.location.reload();
+                                                },
+                                            });
+                                        }}
+                                        className={cl("delete-button")}
+                                    >
+                                        <DeleteIcon />
+                                    </button>}
+                                    setEnabled={t => {
+                                        Vencord.Settings.plugins[pl.name].enabled = t;
+                                        if (pluginRequiresRestart(pl)) {
+                                            Toasts.show({
+                                                id: Toasts.genId(),
+                                                message: "Restart to apply changes!",
+                                                type: Toasts.Type.MESSAGE
+                                            });
+                                        } else {
+                                            (t ? startPlugin : stopPlugin)(pl);
+                                        }
+                                    }}
+                                    footer={(
+                                        <div className={cl("plugin-footer")}>
+                                            {Object.keys(
+                                                pluginsWithUpdates,
+                                            ).includes(plugin.directory!) && (
+                                                <Button
+                                                    size="small"
+                                                    onClick={async () => {
+                                                        try {
+                                                            await Native.updatePlugin(
                                                                 plugin.directory!,
-                                                            ),
-                                                            1,
-                                                        );
-                                                        userpluginInstaller.pluginsWithUpdates.value(
-                                                            {
-                                                                finished: true,
-                                                                plugins: oldPWU,
-                                                            },
-                                                        );
-                                                        Alerts.show({
-                                                            title: "Done!",
-                                                            body: `${plugin.name} has been updated. A ${plugin.usesNative ? "restart" : "refresh"} is needed to apply the update.`,
-                                                            confirmText:
-                                                                plugin.usesNative
-                                                                    ? "Restart"
-                                                                    : "Refresh",
-                                                            cancelText: "Later",
-                                                            onConfirm() {
-                                                                plugin.usesNative
-                                                                    ? relaunch()
-                                                                    : window.location.reload();
-                                                            },
-                                                        });
-                                                    } catch (e: any) {
-                                                        if (
-                                                            e
-                                                                .toString()
-                                                                .includes(
-                                                                    "silentStop",
-                                                                )
-                                                        )
-                                                            return;
-                                                        Alerts.show({
-                                                            title: "Update error",
-                                                            body: e.toString(),
-                                                        });
-                                                    }
-                                                }}
+                                                            );
+                                                            const oldPWU =
+                                                                userpluginInstaller.pluginsWithUpdates.value()
+                                                                    .plugins;
+                                                            oldPWU.splice(
+                                                                oldPWU.indexOf(
+                                                                    plugin.directory!,
+                                                                ),
+                                                                1,
+                                                            );
+                                                            userpluginInstaller.pluginsWithUpdates.value(
+                                                                {
+                                                                    finished: true,
+                                                                    plugins: oldPWU,
+                                                                },
+                                                            );
+                                                            Alerts.show({
+                                                                title: "Done!",
+                                                                body: `${plugin.name} has been updated. A ${plugin.usesNative ? "restart" : "refresh"} is needed to apply the update.`,
+                                                                confirmText:
+                                                                    plugin.usesNative
+                                                                        ? "Restart"
+                                                                        : "Refresh",
+                                                                cancelText: "Later",
+                                                                onConfirm() {
+                                                                    plugin.usesNative
+                                                                        ? relaunch()
+                                                                        : window.location.reload();
+                                                                },
+                                                            });
+                                                        } catch (e: any) {
+                                                            if (
+                                                                e
+                                                                    .toString()
+                                                                    .includes(
+                                                                        "silentStop",
+                                                                    )
+                                                            )
+                                                                return;
+                                                            Alerts.show({
+                                                                title: "Update error",
+                                                                body: e.toString(),
+                                                            });
+                                                        }
+                                                    }}
+                                                >
+                                                    Update
+                                                </Button>
+                                            )}
+                                            <Button
+                                                variant="secondary"
+                                                size="small"
+                                                disabled={plugin.remote === ""}
+                                                onClick={() =>
+                                                    VencordNative.native.openExternal(
+                                                        plugin.remote,
+                                                    )
+                                                }
                                             >
-                                                Update
+                                                Source
                                             </Button>
-                                        )}
-                                        <Button
-                                            variant="secondary"
-                                            size="small"
-                                            disabled={plugin.remote === ""}
-                                            onClick={() =>
-                                                VencordNative.native.openExternal(
-                                                    plugin.remote,
-                                                )
-                                            }
-                                        >
-                                            Source
-                                        </Button>
-                                        {plugin.supportChannelID && <Button variant="secondary" size="small" onClick={() => {
-                                            closeAllModals();
-                                            NavigationRouter.transitionTo(`/channels/1015060230222131221/${plugin.supportChannelID}`);
-                                        }}>
-                                            Support
-                                        </Button>}
-                                        <Button
-                                            variant="dangerSecondary"
-                                            size="small"
-                                            onClick={async () => {
-                                                await Native.rmPlugin(
-                                                    plugin.directory!,
-                                                );
-                                                Alerts.show({
-                                                    title: "Done!",
-                                                    body: `${plugin.name} has been uninstalled. A ${plugin.usesNative ? "restart" : "refresh"} is needed to fully remove the plugin.`,
-                                                    confirmText:
-                                                        plugin.usesNative
-                                                            ? "Restart"
-                                                            : "Refresh",
-                                                    cancelText: "Later",
-                                                    onConfirm() {
-                                                        plugin.usesNative
-                                                            ? relaunch()
-                                                            : window.location.reload();
-                                                    },
-                                                });
-                                            }}
-                                        >
-                                            Uninstall
-                                        </Button>
-                                    </div>
-                                );
-                                return ReworkedAddonCard;
+                                            {plugin.supportChannelID && <Button variant="secondary" size="small" onClick={() => {
+                                                closeAllModals();
+                                                NavigationRouter.transitionTo(`/channels/1015060230222131221/${plugin.supportChannelID}`);
+                                            }}>
+                                                Support
+                                            </Button>}
+                                        </div>
+                                    )}
+                                />;
                             })}
                     </div>
                 ) : (
