@@ -53,7 +53,7 @@ export const settings = definePluginSettings({
 export default definePlugin({
     name: "UserpluginInstaller",
     description: "Install userplugins with a simple button click",
-    hidden: !Object.values(PluginMeta).some(p => p.userPlugin),
+    hidden: PluginMeta ? Object.values(PluginMeta ?? {}).some(p => p.userPlugin) : false,
     async checkPluginUpdates() {
         for (const p of this.plugins.value()) {
             if (await Native.isUpdateAvailableForPlugin(p.directory!)) {
