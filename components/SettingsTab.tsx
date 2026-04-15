@@ -16,8 +16,9 @@ import {
 } from "@components/settings/tabs/BaseTab";
 import { PluginCard } from "@components/settings/tabs/plugins/PluginCard";
 import { classes, isObjectEmpty } from "@utils/misc";
+import { closeAllModals } from "@utils/modal";
 import { relaunch } from "@utils/native";
-import { Alerts, ChannelStore, Parser, Toasts, useEffect, useState } from "@webpack/common";
+import { Alerts, NavigationRouter, Toasts, useEffect, useState } from "@webpack/common";
 
 import userpluginInstaller, { Native } from "..";
 import {
@@ -74,6 +75,7 @@ function UserPluginsTab() {
 
     return (
         <STab
+            // @ts-ignore
             title={`UserPlugins${pluginsLoaded ? ` (${plugins.length}, ${plugins.filter(p => Vencord.Settings.plugins[p.name].enabled).length} enabled)` : ""}`}
         >
             <div className={cl("update-check-container")}>
@@ -280,6 +282,12 @@ function UserPluginsTab() {
                                         >
                                             Source
                                         </Button>
+                                        {plugin.supportChannelID && <Button variant="secondary" size="small" onClick={() => {
+                                            closeAllModals();
+                                            NavigationRouter.transitionTo(`/channels/1015060230222131221/${plugin.supportChannelID}`);
+                                        }}>
+                                            Support
+                                        </Button>}
                                         <Button
                                             variant="dangerSecondary"
                                             size="small"
@@ -305,11 +313,6 @@ function UserPluginsTab() {
                                         >
                                             Uninstall
                                         </Button>
-                                        {
-                                            plugin.supportChannelID && <div>
-                                                {Parser.parse(`\\🏥 <#${plugin.supportChannelID}>${ChannelStore.getChannel(plugin.supportChannelID) ? "" : " *(click on Unknown to go to it)*"}`)}
-                                            </div>
-                                        }
                                     </div>
                                 );
                                 return ReworkedAddonCard;
