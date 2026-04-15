@@ -11,8 +11,10 @@ import { definePluginSettings } from "@api/Settings";
 import { Button } from "@components/Button";
 import plSettings from "@plugins/_core/settings";
 import { Devs } from "@utils/constants";
+import { relaunch } from "@utils/native";
 import definePlugin, { OptionType, PluginNative } from "@utils/types";
 import { findByPropsLazy, findComponentByCodeLazy } from "@webpack";
+import { Alerts } from "@webpack/common";
 
 import SettingsTab from "./components/SettingsTab";
 import UserpluginInstallButton from "./components/UserpluginInstallButton";
@@ -76,6 +78,16 @@ export default definePlugin({
         Icon: AppsIcon
     },
     async start() {
+        if (!VencordNative.pluginHelpers.UserpluginInstaller) return void Alerts.show({
+            title: "UserpluginInstaller not fully loaded",
+            body: "This usually happens if you didn't fully restart your client after installing the plugin, which prevents the native helpers from loading. Restart your client to fix the issue.",
+            confirmText: "Restart now",
+            onConfirm() {
+                relaunch();
+            },
+            cancelText: "Later"
+        });
+
         plSettings.customEntries.push(this.section);
 
         this.pluginsWithUpdates.registerCallback((value, id) => {
