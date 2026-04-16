@@ -1,0 +1,55 @@
+name: Push to Equicord
+
+on:
+  push:
+    branches:
+      - "main"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: docker
+    steps:
+      - name: Clone userpluginInstaller
+        run: |
+          git clone https://git.nin0.dev/userplugins/userpluginInstaller ./userpluginInstaller
+
+      - name: Delete unwanted files
+        run: |
+          cd userpluginInstaller
+          rm -f yaml.js LICENSE .prettierrc.json meta.yml
+          rm -rf .forgejo
+
+      - name: Clone Equicord
+        run: |
+          git clone https://github.com/Equicord/Equicord ./Equicord
+
+      - name: Copy plugin into Equicord
+        run: |
+          DEST="./Equicord/src/equicordplugins/userpluginInstaller"
+          rm -rf "$DEST"
+          cp -r ./userpluginInstaller "$DEST.dev"
+
+      - name: Commit and push to Equicord
+        run: |
+          LATEST_MSG=$(git -C ./userpluginInstaller log -1 --pretty=format:"%s")
+
+          mkdir -p ~/.ssh
+          echo "${{ secrets.GIT_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+
+          cd Equicord
+          git config user.email "personal@nin0.dev"
+          git config user.name "nin0"
+
+          BRANCH="sync/$(date -u +%s)"
+          git checkout -b "$BRANCH"
+
+          rm -rf src/equicordplugins/userpluginInstaller.dev/.git
+
+          git add src/equicordplugins/userpluginInstaller.dev
+          git commit -m "$LATEST_MSG"
+
+          git remote add aiquicord git@github.com:freakyfres/AIquicord.git
+          git push aiquicord "$BRANCH"
