@@ -57,7 +57,11 @@ export async function isUpdateAvailableForPlugin(_, name: string): Promise<boole
             async function doStuff() {
                 try {
                     const head = (await readFile(join(pluginDir, ".git/HEAD"), "utf8")).match(/^ref: (.+)/)![1];
-                    const remoteHead = (await readFile(join(pluginDir, ".git/refs/remotes/origin/HEAD"), "utf8")).match(/^ref: (.+)/)![1];
+                    const remote = (await readFile(join(pluginDir, ".git/config"), "utf8"))
+                        .matchAll(/remote\s*=\s*([^\s]*)[^[]*?merge\s*=\s*([^\s]*)/gms)!
+                        .map((match) => ({remote: match[1], merge: match[2] }))
+                        .find(({ merge }) => merge == head)?.remote ?? "origin";
+                    const remoteHead = (await readFile(join(pluginDir, `.git/refs/remotes/${remote}/HEAD`), "utf8")).match(/^ref: (.+)/)![1];
                     const localCommit = await readFile(join(pluginDir, ".git", head), "utf8");
                     const remoteCommit = await readFile(join(pluginDir, ".git", remoteHead), "utf8");
 
