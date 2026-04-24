@@ -8,7 +8,7 @@ import { NativeSettings } from "@main/settings";
 import { exec, spawn } from "child_process";
 import { BrowserWindow, dialog, shell, WebContentsView } from "electron";
 import { existsSync, readdirSync, readFileSync } from "fs";
-import { readdir, readFile, rm, writeFile } from "fs/promises";
+import { readdir, readFile, rm } from "fs/promises";
 import { basename, join } from "path";
 
 // @ts-ignore fuck off
