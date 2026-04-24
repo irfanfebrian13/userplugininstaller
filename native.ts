@@ -25,8 +25,10 @@ const CLONE_LINK_REGEX = /https:\/\/(?:((?:git(?:hub|lab)\.com|git\.(?:[a-zA-Z0-
 
 const vencordPath = ["desktop", "equibop"].includes(basename(__dirname)) ? join(__dirname, "../") : __dirname;
 
-async function getUpstream(): Promise<string> {
-    const upstream = (await promisify(exec)("git branch -vv")).stdout.match(/^\*\s*[^[]+\[([^\]:]+)/);
+const awaitableExec = promisify(exec);
+
+async function getUpstream(pluginDir: string): Promise<string> {
+    const upstream = (await awaitableExec("git branch -vv", { cwd: pluginDir })).stdout.match(/^\*\s*[^[]+\[([^\]:]+)/m);
     return upstream ? upstream[1] : "origin/HEAD";
 }
 
@@ -63,7 +65,7 @@ export async function isUpdateAvailableForPlugin(_, name: string): Promise<boole
             async function doStuff() {
                 try {
                     const head = (await readFile(join(pluginDir, ".git/HEAD"), "utf8")).match(/^ref: (refs\/heads\/(.+))/)![1];
-                    const remote = await getUpstream();
+                    const remote = await getUpstream(pluginDir);
                     const localCommit = await readFile(join(pluginDir, ".git", head), "utf8");
                     const remoteCommit = await readFile(join(pluginDir, ".git/refs/remotes/", remote), "utf8");
 
@@ -336,7 +338,7 @@ export async function updatePlugin(_, directory: string) {
             });
             win.contentView.addChildView(reView);
 
-            const commitProc = exec(`git log ${await getUpstream()}...HEAD --oneline --pretty=format:%an////////%h////////%H////////%s`, {
+            const commitProc = exec(`git log ${await getUpstream(pluginDir)}...HEAD --oneline --pretty=format:%an////////%h////////%H////////%s`, {
                 cwd: pluginDir
             });
             let rawOutput = "";
