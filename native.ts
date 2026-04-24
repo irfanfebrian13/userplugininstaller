@@ -10,6 +10,7 @@ import { BrowserWindow, dialog, shell, WebContentsView } from "electron";
 import { existsSync, readdirSync, readFileSync } from "fs";
 import { readdir, readFile, rm } from "fs/promises";
 import { basename, join } from "path";
+import { promisify } from "util";
 
 // @ts-ignore fuck off
 import pluginValidateContent from "./misc/pluginValidate.txt"; // i would use HTML but esbuild is being whiny
@@ -23,6 +24,11 @@ const PLUGIN_META_REGEX = /export default definePlugin\((?:\s|\/(?:\/|\*).*)*{\s
 const CLONE_LINK_REGEX = /https:\/\/(?:((?:git(?:hub|lab)\.com|git\.(?:[a-zA-Z0-9]|\.)+|codeberg\.org))\/(?!user-attachments)((?:[a-zA-Z0-9]|-)+)\/((?:[a-zA-Z0-9]|-|\.)+)(?:\.git)?|(plugins\.(nin0)\.dev)\/((?:[a-zA-Z0-9]|-|\.)+))(?:\/)?/;
 
 const vencordPath = ["desktop", "equibop"].includes(basename(__dirname)) ? join(__dirname, "../") : __dirname;
+
+async function getUpstream(): Promise<string> {
+    const upstream = (await promisify(exec)("git branch -vv")).stdout.match(/^\*\s*[^[]+\[([^\]:]+)/);
+    return upstream ? upstream[1] : "origin/HEAD";
+}
 
 export async function rmPlugin(_, name: string): Promise<string> {
     // eslint-disable-next-line
@@ -56,18 +62,8 @@ export async function isUpdateAvailableForPlugin(_, name: string): Promise<boole
         otherProc.once("close", () => {
             async function doStuff() {
                 try {
-                    const [_, head, headLocalBranch] = (await readFile(join(pluginDir, ".git/HEAD"), "utf8")).match(/^ref: (refs\/heads\/(.+))/)!;
-                    const branch = (await readFile(join(pluginDir, ".git/config"), "utf8"))
-                        .matchAll(/\[branch\s*"([^"]+?)"][^[]*?remote\s*=\s*([^\s]*)[^[]*?merge\s*=\s*refs\/heads\/([^\s]*)/gms)!
-                        .map((match) => ({
-                            branchLocalName: match[1],
-                            remote: match[2],
-                            branchRemoteName: match[3],
-                        }))
-                        .find(({ branchLocalName }) => branchLocalName == headLocalBranch);
-                    const remote = branch
-                        ? `refs/remotes/${branch.remote}/${branch.branchRemoteName}`
-                        : (await readFile(join(pluginDir, ".git/refs/remotes/origin/HEAD"), "utf8")).match(/^ref: (.+)/)![1];
+                    const head = (await readFile(join(pluginDir, ".git/HEAD"), "utf8")).match(/^ref: (refs\/heads\/(.+))/)![1];
+                    const remote = await getUpstream();
                     const localCommit = await readFile(join(pluginDir, ".git", head), "utf8");
                     const remoteCommit = await readFile(join(pluginDir, ".git", remote), "utf8");
 
@@ -340,7 +336,7 @@ export async function updatePlugin(_, directory: string) {
             });
             win.contentView.addChildView(reView);
 
-            const commitProc = exec("git log origin/HEAD...HEAD --oneline --pretty=format:%an////////%h////////%H////////%s", {
+            const commitProc = exec(`git log ${await getUpstream()}...HEAD --oneline --pretty=format:%an////////%h////////%H////////%s`, {
                 cwd: pluginDir
             });
             let rawOutput = "";
