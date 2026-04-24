@@ -27,9 +27,9 @@ const vencordPath = ["desktop", "equibop"].includes(basename(__dirname)) ? join(
 
 const awaitableExec = promisify(exec);
 
-async function getUpstream(pluginDir: string): Promise<string> {
+async function getUpstream(pluginDir: string): Promise<string | null> {
     const upstream = (await awaitableExec("git branch -vv", { cwd: pluginDir })).stdout.match(/^\*\s*[^[]+\[([^\]:]+)/m);
-    return upstream ? upstream[1] : "origin/HEAD";
+    return upstream ? upstream[1] : null;
 }
 
 export async function rmPlugin(_, name: string): Promise<string> {
@@ -65,9 +65,12 @@ export async function isUpdateAvailableForPlugin(_, name: string): Promise<boole
             async function doStuff() {
                 try {
                     const head = (await readFile(join(pluginDir, ".git/HEAD"), "utf8")).match(/^ref: (.+)/)![1];
-                    const remote = await getUpstream(pluginDir);
+                    const upstream = await getUpstream(pluginDir);
+                    const remote = upstream
+                        ? `refs/remotes/${upstream}`
+                        : (await readFile(join(pluginDir, ".git/refs/remotes/origin/HEAD"), "utf8")).match(/^ref: (.+)/)![1];
                     const localCommit = await readFile(join(pluginDir, ".git", head), "utf8");
-                    const remoteCommit = await readFile(join(pluginDir, ".git/refs/remotes/", remote), "utf8");
+                    const remoteCommit = await readFile(join(pluginDir, ".git", remote), "utf8");
 
                     resolve(localCommit !== remoteCommit);
                 }
@@ -338,7 +341,7 @@ export async function updatePlugin(_, directory: string) {
             });
             win.contentView.addChildView(reView);
 
-            const commitProc = exec(`git log ${await getUpstream(pluginDir)}...HEAD --oneline --pretty=format:%an////////%h////////%H////////%s`, {
+            const commitProc = exec(`git log ${(await getUpstream(pluginDir)) ?? "origin/HEAD"}...HEAD --oneline --pretty=format:%an////////%h////////%H////////%s`, {
                 cwd: pluginDir
             });
             let rawOutput = "";
