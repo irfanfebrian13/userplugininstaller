@@ -8,7 +8,7 @@ import { NativeSettings } from "@main/settings";
 import { exec, spawn } from "child_process";
 import { BrowserWindow, dialog, shell, WebContentsView } from "electron";
 import { existsSync, readdirSync, readFileSync } from "fs";
-import { readdir, readFile, rm } from "fs/promises";
+import { readdir, readFile, rm, writeFile } from "fs/promises";
 import { basename, join } from "path";
 
 // @ts-ignore fuck off
@@ -56,14 +56,20 @@ export async function isUpdateAvailableForPlugin(_, name: string): Promise<boole
         otherProc.once("close", () => {
             async function doStuff() {
                 try {
-                    const head = (await readFile(join(pluginDir, ".git/HEAD"), "utf8")).match(/^ref: (.+)/)![1];
-                    const remote = (await readFile(join(pluginDir, ".git/config"), "utf8"))
-                        .matchAll(/remote\s*=\s*([^\s]*)[^[]*?merge\s*=\s*([^\s]*)/gms)!
-                        .map((match) => ({remote: match[1], merge: match[2] }))
-                        .find(({ merge }) => merge == head)?.remote ?? "origin";
-                    const remoteHead = (await readFile(join(pluginDir, `.git/refs/remotes/${remote}/HEAD`), "utf8")).match(/^ref: (.+)/)![1];
+                    const [_, head, headLocalBranch] = (await readFile(join(pluginDir, ".git/HEAD"), "utf8")).match(/^ref: (refs\/heads\/(.+))/)!;
+                    const branch = (await readFile(join(pluginDir, ".git/config"), "utf8"))
+                        .matchAll(/\[branch\s*"([^"]+?)"][^[]*?remote\s*=\s*([^\s]*)[^[]*?merge\s*=\s*refs\/heads\/([^\s]*)/gms)!
+                        .map((match) => ({
+                            branchLocalName: match[1],
+                            remote: match[2],
+                            branchRemoteName: match[3],
+                        }))
+                        .find(({ branchLocalName }) => branchLocalName == headLocalBranch);
+                    const remote = branch
+                        ? `refs/remotes/${branch.remote}/${branch.branchRemoteName}`
+                        : (await readFile(join(pluginDir, ".git/refs/remotes/origin/HEAD"), "utf8")).match(/^ref: (.+)/)![1];
                     const localCommit = await readFile(join(pluginDir, ".git", head), "utf8");
-                    const remoteCommit = await readFile(join(pluginDir, ".git", remoteHead), "utf8");
+                    const remoteCommit = await readFile(join(pluginDir, ".git", remote), "utf8");
 
                     resolve(localCommit !== remoteCommit);
                 }
