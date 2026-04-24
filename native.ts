@@ -65,7 +65,7 @@ export async function isUpdateAvailableForPlugin(_, name: string): Promise<boole
                     const head = (await readFile(join(pluginDir, ".git/HEAD"), "utf8")).match(/^ref: (refs\/heads\/(.+))/)![1];
                     const remote = await getUpstream();
                     const localCommit = await readFile(join(pluginDir, ".git", head), "utf8");
-                    const remoteCommit = await readFile(join(pluginDir, ".git", remote), "utf8");
+                    const remoteCommit = await readFile(join(pluginDir, ".git/refs/remotes/", remote), "utf8");
 
                     resolve(localCommit !== remoteCommit);
                 }
