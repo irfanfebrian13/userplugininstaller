@@ -307,7 +307,7 @@ export async function getUserplugins() {
     );
 
     return plugins
-        .filter(p => p.status === "fulfilled")
+        .filter(<T>(p: PromiseSettledResult<T>): p is PromiseFulfilledResult<T> => p.status === "fulfilled")
         .map(p => p.value);
 }
 
