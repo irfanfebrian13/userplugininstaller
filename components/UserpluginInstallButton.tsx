@@ -22,7 +22,10 @@ export default function UserpluginInstallButton({ props }: any) {
         return () => plugins.deregisterCallback(cid);
     });
     const { message } = props;
-    if (![...WHITELISTED_SHARE_CHANNELS, ...(settings.store.allowlistedChannels || "").split(",")].includes(ChannelStore.getChannel(message.channel_id).parent_id) && !WHITELISTED_SHARE_CHANNELS.includes(message.channel_id))
+    const allowlistedChannels = (settings.store.allowlistedChannels || "").split(",").map((s: string) => s.trim()).filter(Boolean);
+    const allowedIds = [...WHITELISTED_SHARE_CHANNELS, ...allowlistedChannels];
+    const channel = ChannelStore.getChannel(message.channel_id);
+    if (!allowedIds.includes(channel?.parent_id) && !allowedIds.includes(message.channel_id))
         return;
     const gitLink = (props.message.content as string).match(CLONE_LINK_REGEX);
     if (!gitLink) return;
